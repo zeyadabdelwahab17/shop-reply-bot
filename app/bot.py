@@ -203,8 +203,8 @@ def parse_reply(text):
 _executor = ThreadPoolExecutor(max_workers=8)
 
 
-def call_model(provider, model, messages, timeout=None):
-    """One call with a hard time limit. Returns a BotReply or raises.
+def call_model(provider, model, messages, timeout=None, parse=None):
+    """One call with a hard time limit. Returns a BotReply (or parse(text) if given) or raises.
 
     The SDK timeout alone did not always stop slow replies, so the call runs in a worker thread
     and we stop waiting after `timeout` (default CALL_TIMEOUT_SECONDS).
@@ -212,6 +212,8 @@ def call_model(provider, model, messages, timeout=None):
     timeout = timeout or CALL_TIMEOUT_SECONDS
     def run():
         out = complete(provider, model, messages)
+        if parse:
+            return parse(out[0])
         reply = parse_reply(out[0])
         reply._usage = out[2] if len(out) > 2 else None
         return reply
@@ -466,6 +468,8 @@ def _ms(t0):
 # ---------- request log ----------
 
 _log_lock = threading.Lock()
+TICKET_LOG_KEYS = ("ticket_step", "ticket_id", "ticket_category", "ticket_priority", "ticket_has_phone",
+                   "ticket_saved", "ticket_alert")
 
 
 def log_request(meta):
@@ -491,6 +495,8 @@ def log_request(meta):
         "limit_hit": meta.get("limit_hit"),   # "visitor" | "global" | None
         "usage": meta.get("usage"),           # {"input", "output", "total"} tokens
     }
+    # Handoff-ticket steps (app/tickets.py): ids, category, flags only. Never the phone or any text.
+    record.update({k: meta[k] for k in TICKET_LOG_KEYS if meta.get(k) is not None})
     try:
         with _log_lock:
             LOG_FILE.parent.mkdir(parents=True, exist_ok=True)

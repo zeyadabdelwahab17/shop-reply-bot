@@ -14,7 +14,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from app import bot, monitoring, store
+from app import bot, monitoring, store, tickets
+from app.phone import mask_phones
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")  # Arabic in the Windows console
@@ -41,6 +42,8 @@ class HistoryItem(BaseModel):
 class ChatRequest(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     history: list[HistoryItem] = Field(default_factory=list, max_length=50)
+    # Random id the chat page makes per visit. Without it there is no phone/ticket step (plain API use).
+    session_id: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9-]{16,64}$")] | None = None
 
 
 class DebugInfo(BaseModel):
@@ -54,6 +57,7 @@ class ChatResponse(BaseModel):
     reply: str
     handoff: bool
     reason: str
+    ticket_id: str | None = None
     debug: DebugInfo  # shown on the chat page only when the debug toggle is on
 
 
@@ -153,8 +157,22 @@ def record_request(record):
     monitoring.send_trace(record)
 
 
+NO_MODEL_DEBUG = {"provider": None, "model_used": None, "fallback_used": False}
+
+
 @app.post("/chat", response_model=ChatResponse)
 def chat(req: ChatRequest, request: Request):
+    # Phone numbers never go to a model: masked in the history (the page sends it back) and the message.
+    history = [{"role": h.role, "text": mask_phones(h.text)} for h in req.history]
+
+    # Waiting for a phone number: handled in code, no model and no demo limit (each ticket needs a handoff
+    # first, and handoffs are limited).
+    pending = tickets.get_pending(req.session_id) if req.session_id else None
+    if pending:
+        result, meta = tickets.phone_step(req.session_id, pending, req.message, history)
+        record_request(bot.log_request(meta))
+        return {**result, "debug": {**NO_MODEL_DEBUG, "latency_ms": meta["latency_ms"]}}
+
     limit = check_demo_limit(visitor_id(request))
     if limit:
         reason = f"demo limit reached ({limit})"
@@ -164,7 +182,9 @@ def chat(req: ChatRequest, request: Request):
         return {"reply": DEMO_LIMIT_REPLY, "handoff": False, "reason": reason,
                 "debug": {"provider": None, "model_used": None, "latency_ms": 0, "fallback_used": False}}
 
-    result, meta = bot.answer(req.message, [h.model_dump() for h in req.history])
+    result, meta = bot.answer(mask_phones(req.message), history)
+    if result["handoff"] and req.session_id:
+        result = tickets.start_handoff(req.session_id, result, meta)
     record_request(bot.log_request(meta))
     debug = {k: meta[k] for k in ("provider", "model_used", "latency_ms", "fallback_used")}
     return {**result, "debug": debug}

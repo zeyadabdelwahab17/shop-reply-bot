@@ -41,7 +41,11 @@ SEND_TIMEOUT_SECONDS = 2.0
 TLS = ssl.create_default_context()
 
 METADATA_KEYS = ("prompt_version", "provider", "model_used", "model_tried_first", "fallback_used", "error_type",
-                 "retries", "latency_ms", "handoff", "reason", "breaker_events", "limit_hit", "attempts")
+                 "retries", "latency_ms", "handoff", "reason", "breaker_events", "limit_hit", "attempts",
+                 "ticket_step", "ticket_id", "ticket_category", "ticket_priority", "ticket_has_phone",
+                 "ticket_saved", "ticket_alert")
+# Ticket steps answered in code, without a model (phone asked again / ticket created): not counted as answers.
+NO_MODEL_STEPS = ("asked_again", "created")
 
 
 def _config():
@@ -139,7 +143,7 @@ def send_trace(record):
 # ---------- counters for /stats ----------
 
 _lock = threading.Lock()
-_local = {"requests": 0, "fallback": 0, "handoff": 0, "limit_hits": 0, "latency_sum": 0, "answered": 0}
+_local = {"requests": 0, "fallback": 0, "handoff": 0, "limit_hits": 0, "latency_sum": 0, "answered": 0, "tickets": 0}
 _cache = {"at": 0.0, "value": None}
 
 
@@ -147,6 +151,9 @@ def count_local(record):
     """In-memory counters since the last restart (used when Langfuse is not configured or not reachable)."""
     with _lock:
         _local["requests"] += 1
+        if record.get("ticket_step") in NO_MODEL_STEPS:
+            _local["tickets"] += record.get("ticket_step") == "created"
+            return
         if record.get("limit_hit"):
             _local["limit_hits"] += 1
             return
@@ -177,14 +184,15 @@ def _number(value):
 
 def summarize(metas):
     """Counter dict from a list of metadata dicts. Demo-limit hits are not model answers."""
-    answered = [m for m in metas if not m.get("limit_hit")]
+    answered = [m for m in metas if not m.get("limit_hit") and m.get("ticket_step") not in NO_MODEL_STEPS]
     n = len(answered)
     return {
         "requests": len(metas),
         "fallback_pct": round(100 * sum(_yes(m.get("fallback_used")) for m in answered) / n, 1) if n else None,
         "handoff_pct": round(100 * sum(_yes(m.get("handoff")) for m in answered) / n, 1) if n else None,
         "avg_latency_ms": round(sum(_number(m.get("latency_ms")) for m in answered) / n) if n else None,
-        "limit_hits": len(metas) - n,
+        "limit_hits": sum(bool(m.get("limit_hit")) for m in metas),
+        "tickets": sum(m.get("ticket_step") == "created" for m in metas),
     }
 
 
@@ -198,6 +206,7 @@ def _local_stats():
         "handoff_pct": round(100 * c["handoff"] / n, 1) if n else None,
         "avg_latency_ms": round(c["latency_sum"] / n) if n else None,
         "limit_hits": c["limit_hits"],
+        "tickets": c["tickets"],
         "source": "memory",
         "since": STARTED_AT.isoformat(timespec="minutes"),
         "note": "Counted in memory by this server instance only (serverless: not shared, resets often).",

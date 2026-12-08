@@ -103,6 +103,12 @@
     box-shadow: 0 1px .5px rgba(11,20,26,.13);
     margin-bottom: 6px; text-align: center;
   }
+  .demo-note {
+    align-self: center; max-width: 92%;
+    background: #fff5c4; color: #54470b;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 8px;
+    text-align: center; margin-bottom: 6px;
+  }
   .bar {
     background: var(--bar-bg);
     padding: 8px 12px;
@@ -156,6 +162,7 @@
     .avatar { background: #00a884; color: #ffffff; }
     .day { background: #182229; }
     .error .bubble { background: #5c2b2b; }
+    .demo-note { background: #3d3612; color: #f1e3a0; }
   }
 </style>
 </head>
@@ -174,6 +181,8 @@
 
   <main id="messages" aria-live="polite">
     <div class="day">محل وهمي للتجربة. اسأل عن الأسعار، المقاسات، الشحن أو الاسترجاع.</div>
+    <div class="demo-note" role="note">⚠️ ده ديمو: متكتبش رقم موبايلك الحقيقي ولا أي بيانات شخصية.
+      لو البوت طلب رقم، اكتب <bdi dir="ltr">01000000000</bdi></div>
     <div class="row bot"><div class="bubble">أهلًا بيك في ميدان ١٣ 👋 تحب تسأل عن إيه؟</div></div>
   </main>
 
@@ -196,7 +205,15 @@
 </div>
 
 <script>
-  const HISTORY_LIMIT = 6;
+  const HISTORY_LIMIT = 12;  // the server sends only the last 6 to the model; a ticket keeps up to 12
+  // Random id for this visit only (not stored): lets the server remember "waiting for a phone number".
+  function randomId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  }
+  const SESSION_ID = randomId();
   const messages = document.getElementById("messages");
   const form = document.getElementById("form");
   const input = document.getElementById("input");
@@ -266,12 +283,13 @@
       const res = await fetch("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, history: previous }),
+        body: JSON.stringify({ message: text, history: previous, session_id: SESSION_ID }),
       });
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       typing.remove();
-      const row = addBubble("bot", data.reply, "", data.handoff ? "تم تحويل المحادثة لموظف" : "");
+      const note = data.ticket_id ? "رقم الطلب: " + data.ticket_id : (data.handoff ? "تم تحويل المحادثة لموظف" : "");
+      const row = addBubble("bot", data.reply, "", note);
       addDebug(row, data);
       history.push({ role: "bot", text: data.reply });
     } catch (err) {

@@ -412,3 +412,42 @@ Questions that changed: v2 q04 (wrong → correct), v3 q19 (wrong → correct), 
 - Live on Vercel Hobby (no card) with Upstash Redis for shared limits/health, Langfuse traces, `/stats` page.
 - Open issues for later: q17 false handoff (2 of 3 runs), h04 ignores photo requests, Gemini 3.5 Flash too slow
   for the 12 s limit, Groq's 200k tokens/day (~80 chats) is the real daily capacity.
+
+## Day 5 — handoff tickets (30 Nov 2026, built and tested locally; keys not connected yet)
+
+### Demo report since deploy (Langfuse only, read-only)
+Upstash and Vercel keys exist only in the Vercel dashboard, so unique visitors, cold starts and 5xx were not
+checked. Langfuse, production: 32 requests on 26–27 Nov (none since), 31 answered, 1 per-visitor limit hit.
+- Handoff 10/31 (32%): wholesale 2, discount 2, all models failed 2, return-shipping complaint 1, out of scope 1,
+  "size 7" read as a custom request 2 (debatable: should probably be "we don't have that size").
+- Answered by qwen 52%, gemini-3.1-flash-lite 42%, nobody 6%. **Fallback 42%**: every fallback started with qwen
+  failing in 300–700 ms with error type `other` (9 times, breaker opened 3 times). Probably Groq's 400
+  `json_validate_failed`, to be confirmed in the Vercel logs and then classified as `bad_output`.
+- Bot latency p50 1.0 s, p95 5.6 s, max 25 s (both complete failures: a 12 s timeout retried on the last model).
+
+### What was built
+- `app/phone.py`: Egyptian mobile validation in code: Arabic-Indic digits, separators, +20 / 0020 prefixes,
+  `01[0125]` + 8 digits; refusal words; `mask_phones()` (10+ digit runs → `[رقم]`).
+- `app/tickets.py`: on handoff the reply asks for a number and says why (with the demo note). State in Upstash
+  `srb:sess:<sha256(session)>` for 15 min: only `{asked, reason, system_failure}`. Next message: valid → ticket,
+  "no" → ticket without phone, invalid → asked again once, then ticket without phone. No model and no demo limit
+  on this step. All models down → fixed script (sorry + handoff message + phone question).
+- Ticket: id `T-YYMMDD-XXXXXX`, Cairo time, summary + category by a model (`app/prompts/ticket_summary.txt`,
+  8 s budget); fallback: keyword category + the raw message that caused the handoff. Priority: complaint high,
+  wholesale medium, else low. Category `system_failure` when all models were down (priority still from intent).
+- `app/sheets.py`: service account JWT (RS256 with `cryptography`) → access token, RAW append (phone keeps its 0,
+  no formulas), read, delete rows, status dropdown. One retry; if the write fails the Telegram alert carries
+  the conversation so the ticket is not lost.
+- `app/telegram.py`: alerts for high/medium (and failed sheet writes), max 20 per Cairo day (Upstash counter).
+- `scripts/daily_report.py` + `.github/workflows/daily-report.yml`: 09:00 Cairo (cron 06:00 and 07:00 UTC, the
+  script keeps the one that is 09:00 in Cairo today, so summer time works). Yesterday's tickets, still "new",
+  oldest waiting, system-failure tickets; deletes rows older than 7 days; logs print counts only.
+- `scripts/setup_tickets.py`: finds the Telegram chat id, writes the header + dropdown, sends a test message.
+- Privacy: phone numbers are masked in the message and the history before any model call (the page sends the
+  history back), so a number never reaches Groq/Gemini, logs or Langfuse. Langfuse gets ticket id, category,
+  priority and flags. `/stats` does not count the no-model ticket steps as answers.
+- Chat page: random session id per visit, yellow demo note ("don't enter a real number, use 01000000000"),
+  ticket id under the confirmation.
+- Local run (real qwen, empty Sheets/Telegram keys): handoff → "0131" asked again → "+20 100 000 0000" →
+  ticket created, model category complaint/high, "not saved: Google Sheet not configured" logged.
+- Tests: 156 passing (65 new, all mocked).

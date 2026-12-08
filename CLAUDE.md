@@ -32,15 +32,29 @@ Small and focused: one problem, solved well, easy to see. No extra features.
   Mocked pytest runs on every push; the real 30-question eval runs only on manual trigger
   (`workflow_dispatch`), because of the free-tier quota.
 - Day 4: held-out eval + deploy to Vercel + Langfuse monitoring + stats page + demo limits — **DONE (26 Nov 2026)**
-- Day 5: handoff tickets:
+- Day 5: handoff tickets — **BUILT + TESTED LOCALLY (30 Nov 2026)**, waiting for the user's Google/Telegram keys:
   - ask for the customer's phone, validated in code (11 digits, starts with 010/011/012/015)
   - scripted no-LLM fallback reply when all models are down
-  - private Google Sheet with columns: ticket_id, timestamp, channel, username, phone, category, priority,
+  - private Google Sheet with columns: ticket_id, timestamp (Cairo), channel, session, phone, category, priority,
     summary, conversation, status, first_contact_time
   - instant Telegram alert for high/medium priority tickets
   - daily report via scheduled GitHub Actions
   - phone numbers live only in the sheet: never in logs or Langfuse
-- Day 6: README, demo video script, LinkedIn post
+
+## Remaining plan (set 8 Dec 2026, in this order; one step per request)
+a. **Finish Day 5 (handoff tickets).** Code is local only (not committed). Needs the user's Google service account
+   + sheet + Telegram bot, `scripts/setup_tickets.py`, env vars in .env / Vercel / GitHub secrets, commit + deploy,
+   live check.
+b. **Prompt v4** (`app/prompts/system_v4.txt`; v2 stays the default until v4 wins):
+   - fix the q17 false handoff;
+   - photo requests (h04): say we can't send photos, then list the matching products with their stock;
+   - clear sold-out wording (e.g. "خلصان حاليًا"), never "نزل من المخزن";
+   - check `in_stock` BEFORE saying anything is available.
+   Then re-run the main set + a NEW holdout the user writes (the old holdout was seen while tuning v4).
+c. **Front-end redesign** with the skill `.claude/skills/midan13-modern-saas-ui/SKILL.md`:
+   "/" landing page with the real chat embedded, "/chat" full-screen chat, keep "/stats".
+   Every number shown must be a measured one (from evals or Langfuse).
+d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
 
 ## Rules
 - Fictional data only. The shop "Midan 13" (ميدان ١٣) is invented. No real customer data, no real phone numbers.
@@ -146,3 +160,14 @@ Small and focused: one problem, solved well, easy to see. No extra features.
 - Region: functions run in `fra1` (from `vercel.json`; `x-vercel-id: fra1::fra1::…`), even though the project
   dashboard shows the default `iad1`. Upstash database is in Frankfurt.
 - Tests: 91 passing.
+
+## State after Day 5 (built, keys not connected yet)
+- `app/phone.py` (validation, refusal, `mask_phones`), `app/tickets.py` (flow + summary), `app/sheets.py`
+  (service account JWT via `cryptography`, plain httpx), `app/telegram.py` (alerts, 20/day cap).
+- `/chat` takes `session_id` (page makes one per visit) and returns `ticket_id`. Phone step: no model, no demo limit.
+  State `srb:sess:<hash>` in Upstash, 15 min, no text. Phones masked before every model call.
+- Env: `GOOGLE_SERVICE_ACCOUNT_B64` (base64 of the JSON key), `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_TAB` (Tickets),
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_MAX_ALERTS_PER_DAY` (20). Empty = tickets not saved, no alerts.
+- Daily report: `.github/workflows/daily-report.yml` (06:00 + 07:00 UTC, script keeps 09:00 Cairo), deletes rows > 7 days.
+- `requirements.txt` adds `cryptography`, `tzdata` (zoneinfo on Windows).
+- Tests: 156 passing.

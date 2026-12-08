@@ -165,7 +165,7 @@ def test_summarize_counts_limit_hits_separately():
              {"fallback_used": False, "handoff": True, "latency_ms": 500},
              {"limit_hit": "global"}]
     assert monitoring.summarize(metas) == {"requests": 3, "fallback_pct": 50.0, "handoff_pct": 50.0,
-                                           "avg_latency_ms": 750, "limit_hits": 1}
+                                           "avg_latency_ms": 750, "limit_hits": 1, "tickets": 0}
 
 
 def test_stats_from_memory_without_langfuse(monkeypatch):
