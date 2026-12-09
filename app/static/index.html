@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <title>ميدان ١٣ | مساعد خدمة عملاء ذكي للمتاجر الإلكترونية</title>
 <meta name="description" content="بوت بيرد على عملاء المتاجر الإلكترونية بالمصري من بيانات المحل بس، ولو محتاج إنسان بياخد رقم العميل ويفتح تذكرة ويبلّغ صاحب المحل.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,7 +121,8 @@
     .demo-head a { white-space: nowrap; font-size: .85rem; }
     .mobile-intro { display: block; font-size: 1.05rem; color: var(--fg-secondary); margin: 0 6px 2px; line-height: 1.6; }
     .mobile-intro b { color: #fff; }
-    .chat-bezel { height: 75dvh; min-height: 480px; padding: 6px; border-radius: 18px; }
+    /* svh, not dvh: dvh changes while Safari's toolbar collapses, so the iframe was resized (relayout) during scroll */
+    .chat-bezel { height: 75vh; height: 75svh; min-height: 480px; padding: 6px; border-radius: 18px; }
     .chat-bezel iframe { border-radius: 13px; }
     .headline { margin-top: 14px; }
     .lead { font-size: 1.05rem; }
@@ -129,6 +131,11 @@
     .branch { padding: 4px 8px; }
     .why { grid-template-columns: 1fr; }
     .why .wide { grid-column: auto; }
+  }
+  @media (max-width: 767px) {
+    .chat-bezel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .16);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .40), inset 0 1px 0 var(--bezel-sheen); }
+    .mock { box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
   }
   @media (min-width: 1024px) and (max-width: 1200px) {
     .why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -192,7 +199,7 @@
           <a href="/chat">افتح بالشاشة الكاملة ↗</a>
         </div>
         <div class="chat-bezel">
-          <iframe src="/chat?embed=1" title="شات ميدان ١٣ التجريبي"></iframe>
+          <iframe src="/chat?embed=1" loading="lazy" title="شات ميدان ١٣ التجريبي"></iframe>
         </div>
       </div>
     </div>

@@ -98,6 +98,9 @@ def test_chat_page_is_served():
     r = client.get("/chat")
     assert r.status_code == 200
     assert 'id="form"' in r.text and "embed" in r.text
+    assert ".embed .debug-toggle" in r.text   # no debug checkbox inside the landing page
+    for path in ("/", "/chat", "/stats"):     # iOS must not turn the demo number into a phone link
+        assert 'name="format-detection" content="telephone=no"' in client.get(path).text
 
 
 def test_chat_returns_all_fields(monkeypatch, isolated):

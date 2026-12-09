@@ -116,6 +116,33 @@ a { color: var(--fg-mono-soft); }
   .stat .metric-num { font-size: 1.55rem; }
   .stat .label { font-size: .85rem; }
 }
+/* Phones: scrolling cost. The desktop aurora is 4 viewport-sized layers with filter: blur(85-130px) in a
+   position:fixed layer, plus a fixed full-screen grain with mix-blend-mode above ALL content and
+   backdrop-filter on every card: each scroll frame re-composites and re-blends the whole screen, which
+   iOS Safari can't keep up with (lag, and unpainted dark areas). Under 768px: the same glow painted ONCE
+   as plain radial gradients on the body (scrolls with the page, no filter, no blend, nothing fixed),
+   solid smoked cards instead of backdrop blur, lighter shadows. */
+@media (max-width: 767px) {
+  .mesh-layer, .grain-layer { display: none; }
+  body {
+    background-color: var(--bg-void);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+      radial-gradient(120% 60% at 0% 0%, rgba(70, 247, 218, .55) 0%, rgba(16, 185, 156, .32) 35%, rgba(6, 78, 63, 0) 70%),
+      radial-gradient(90% 45% at 10% 70%, rgba(42, 232, 198, .22) 0%, rgba(10, 116, 96, .12) 45%, rgba(2, 16, 13, 0) 75%),
+      radial-gradient(80% 40% at 100% 100%, rgba(24, 196, 166, .18) 0%, rgba(8, 89, 74, 0) 70%);
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-attachment: scroll;
+  }
+  .glass-card, .glass-pill {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: var(--glass-bg-strong);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 var(--glass-sheen);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 @media (max-width: 420px) {
   .stats { grid-template-columns: 1fr 1fr; }
   .stats .stat:last-child { grid-column: span 2; }
