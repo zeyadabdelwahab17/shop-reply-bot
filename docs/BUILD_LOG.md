@@ -451,3 +451,22 @@ checked. Langfuse, production: 32 requests on 26–27 Nov (none since), 31 answe
 - Local run (real qwen, empty Sheets/Telegram keys): handoff → "0131" asked again → "+20 100 000 0000" →
   ticket created, model category complaint/high, "not saved: Google Sheet not configured" logged.
 - Tests: 156 passing (65 new, all mocked).
+
+### Day 5 setup and fixes (9 Dec 2026)
+- Real setup: service account + private sheet (tab renamed from Google's default `الورقة1` to `Tickets`), header +
+  status dropdown, Telegram bot `@midan13_alerts_bot`. One fake ticket end to end (complaint, high, 01000000000):
+  row saved; the alert timed out on the dev PC's flaky connection to Telegram and was resent by hand.
+- **Lost ticket found:** during a network drop the first fake ticket (`T-261209-463E15`) failed the sheet write
+  AND the alert, so it existed only as a log line. Fix (approved): unsent tickets wait in Upstash
+  (`srb:unsent:t:<id>` + set `srb:unsent`, 48 h TTL) and are retried on later chat requests (shared 60 s lock)
+  and by the daily job; already-in-sheet ids are not appended again (no duplicates); expired → logged as LOST
+  (id only). The sheet write is now tried once per request (the queue does the rest). Privacy exception
+  documented in the README.
+- `store.run_or_local()`: the same few Redis commands in memory when Upstash is not configured or down
+  (session state and the unsent queue use one code path; tests run on it).
+- Summary prompt: one short sentence in correct Egyptian Arabic with examples ("مشاكي" → "مشتكي"), no names or
+  numbers. Checked live: "العميل مشتكي إن طلبه اتأخر أسبوع ومحدش رد عليه."; a message with a name and a
+  number became "عايز ٥٠ هودي جملة وبيطلب حد من المحل يتواصل معاه." If every model is down the summary is
+  still the raw message (as specified), which can contain a name.
+- Daily report run locally against the real sheet: sent on the first try. The job now needs the Upstash
+  secrets too (to retry unsent tickets).

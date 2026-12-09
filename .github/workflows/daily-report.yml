@@ -2,7 +2,8 @@ name: daily ticket report
 
 # 09:00 Cairo. Cron is UTC and Egypt has summer time (UTC+3) and winter time (UTC+2), so both 06:00 and 07:00 UTC
 # are scheduled; the script runs only for the one that is 09:00 in Cairo today. Manual runs always report.
-# Sends counts and ticket ids to Telegram and deletes sheet rows older than 7 days. Logs show counts only.
+# Retries unsent tickets (Upstash), sends counts and ticket ids to Telegram, deletes sheet rows older than 7 days.
+# Logs show counts only.
 on:
   schedule:
     - cron: "0 6 * * *"
@@ -25,3 +26,5 @@ jobs:
           GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}

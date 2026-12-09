@@ -410,3 +410,121 @@ def test_daily_report_main(monkeypatch, capsys):
 def test_daily_report_without_keys_is_a_warning(capsys):
     assert daily_report.main([]) == 0
     assert "::warning::" in capsys.readouterr().out
+
+
+# ---------- unsent tickets: queued for 48 h, retried, never duplicated ----------
+
+@pytest.fixture
+def clock(monkeypatch):
+    """A fake clock for the local store (TTLs and the once-a-minute retry lock)."""
+    now = {"t": 1000.0}
+    monkeypatch.setattr(store, "_clock", lambda: now["t"])
+    return now
+
+
+def unsent_ids():
+    return store.run_local([["SMEMBERS", tickets.UNSENT_INDEX]])[0]
+
+
+def make_ticket_with_sheet_down(env):
+    env["summary"] = {"category": "complaint", "summary": "الأوردر متأخر"}
+    env["sheet_fails"] = True
+    history, _ = handoff_then(env, COMPLAINT, "الأوردر متأخر")
+    return say(DEMO_PHONE, history)["ticket_id"]
+
+
+@pytest.fixture
+def sheet_ids(env, monkeypatch):
+    monkeypatch.setattr(sheets, "ticket_ids", lambda: {r["ticket_id"] for r in env["rows"]})
+
+
+def test_sheet_down_then_up_saved_once(env, clock, sheet_ids):
+    tid = make_ticket_with_sheet_down(env)
+    assert unsent_ids() == [tid] and env["rows"] == []
+    assert env["traces"][-1]["ticket_saved"] is False
+    clock["t"] += 61
+    assert tickets.retry_unsent()["still_unsent"] == 1          # sheet still down
+    env["sheet_fails"] = False
+    clock["t"] += 61
+    assert tickets.retry_unsent()["saved"] == 1
+    assert [r["ticket_id"] for r in env["rows"]] == [tid]
+    assert unsent_ids() == []
+    assert store.run_local([["GET", tickets._unsent_key(tid)]])[0] is None   # phone gone from the store
+    clock["t"] += 61
+    assert tickets.retry_unsent() is None                       # nothing queued
+    tickets.retry_unsent(force=True)
+    assert len(env["rows"]) == 1                                # no duplicate
+
+
+def test_retry_skips_ticket_already_in_sheet(env, clock, sheet_ids):
+    """The write worked but the answer was lost: the retry must not append it again."""
+    tid = make_ticket_with_sheet_down(env)
+    env["sheet_fails"] = False
+    env["rows"].append({"ticket_id": tid})                      # it did reach the sheet
+    assert tickets.retry_unsent(force=True)["saved"] == 1
+    assert len(env["rows"]) == 1 and unsent_ids() == []
+
+
+def test_retry_at_most_once_a_minute(env, clock, sheet_ids):
+    make_ticket_with_sheet_down(env)
+    clock["t"] += 61
+    assert tickets.retry_unsent() is not None
+    clock["t"] += 30
+    assert tickets.retry_unsent() is None                       # locked for 60 s
+    clock["t"] += 31
+    assert tickets.retry_unsent() is not None
+
+
+def test_later_chat_request_retries(env, clock, sheet_ids):
+    tid = make_ticket_with_sheet_down(env)
+    env["sheet_fails"] = False
+    clock["t"] += 61
+    env["replies"].append(OK)
+    say("الهودي بكام؟", session="another-visitor-000001")
+    assert [r["ticket_id"] for r in env["rows"]] == [tid]
+
+
+def test_ttl_expired_is_logged_as_lost(env, clock, sheet_ids, caplog):
+    tid = make_ticket_with_sheet_down(env)
+    clock["t"] += tickets.UNSENT_TTL_SECONDS + 1
+    with caplog.at_level(logging.ERROR):
+        counts = tickets.retry_unsent(force=True)
+    assert counts["lost"] == 1 and unsent_ids() == []
+    assert f"ticket {tid} LOST" in caplog.text
+    assert DEMO_PHONE not in caplog.text
+
+
+def test_failed_alert_is_retried_once(env, clock, sheet_ids, monkeypatch):
+    env["summary"] = {"category": "complaint", "summary": "شكوى"}
+    telegram_up = {"ok": False}
+    monkeypatch.setattr(telegram, "send", lambda text: telegram_up["ok"] and (env["alerts"].append(text) or True))
+    history, _ = handoff_then(env, COMPLAINT, "شكوى")
+    tid = say(DEMO_PHONE, history)["ticket_id"]
+    assert env["traces"][-1]["ticket_alert"] == "failed" and unsent_ids() == [tid]
+    assert len(env["rows"]) == 1                                # the sheet write worked
+    telegram_up["ok"] = True
+    clock["t"] += 61
+    assert tickets.retry_unsent()["alerted"] == 1
+    tickets.retry_unsent(force=True)
+    assert len(env["alerts"]) == 1 and unsent_ids() == []
+    assert len(env["rows"]) == 1
+
+
+def test_not_configured_sheet_is_not_queued(env, monkeypatch):
+    monkeypatch.setattr(sheets, "enabled", lambda: False)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "")
+    history, _ = handoff_then(env)
+    say(DEMO_PHONE, history)
+    assert unsent_ids() == []
+
+
+def test_daily_report_retries_unsent_and_reports_it(env, clock, sheet_ids, monkeypatch):
+    tid = make_ticket_with_sheet_down(env)
+    env["sheet_fails"] = False
+    now = datetime.now(CAIRO)
+    monkeypatch.setattr(sheets, "read_rows", lambda: sheet_values(now))
+    monkeypatch.setattr(sheets, "delete_rows", lambda rows: None)
+    env["alerts"].clear()
+    assert daily_report.main([]) == 0
+    assert [r["ticket_id"] for r in env["rows"]] == [tid]
+    assert "اتسجّل 1" in env["alerts"][-1] and "ضاعت 0" in env["alerts"][-1]

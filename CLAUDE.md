@@ -170,4 +170,9 @@ d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
   `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_MAX_ALERTS_PER_DAY` (20). Empty = tickets not saved, no alerts.
 - Daily report: `.github/workflows/daily-report.yml` (06:00 + 07:00 UTC, script keeps 09:00 Cairo), deletes rows > 7 days.
 - `requirements.txt` adds `cryptography`, `tzdata` (zoneinfo on Windows).
-- Tests: 156 passing.
+- 9 Dec: real sheet + Telegram connected locally (.env). Unsent tickets (sheet/alert failed) wait in Upstash
+  48 h (`srb:unsent:*`), retried on chat requests (60 s lock) and by the daily job; no duplicate rows; expired →
+  logged LOST. `store.run_or_local()` = in-memory fallback for the Redis commands used. README has a Privacy section.
+- Daily job secrets: GOOGLE_SERVICE_ACCOUNT_B64, GOOGLE_SHEET_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
+  UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN.
+- Tests: 164 passing. Branch `day5-tickets` (not merged).

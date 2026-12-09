@@ -129,6 +129,12 @@ def read_rows():
     return _request("GET", f"{API}/{sheet_id()}/values/{_range('A:K')}").get("values", [])
 
 
+def ticket_ids():
+    """The ticket ids already in the sheet (column A), to never append the same ticket twice."""
+    rows = _request("GET", f"{API}/{sheet_id()}/values/{_range('A:A')}").get("values", [])
+    return {r[0] for r in rows[1:] if r}
+
+
 def write_header():
     _request("PUT", f"{API}/{sheet_id()}/values/{_range('A1:K1')}", params={"valueInputOption": "RAW"},
              json={"values": [COLUMNS]})

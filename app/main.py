@@ -157,6 +157,18 @@ def record_request(record):
     monitoring.send_trace(record)
 
 
+def retry_unsent_tickets():
+    """Tickets whose sheet write / alert failed are retried here, at most once a minute (shared lock).
+
+    Runs before the reply is returned (serverless may stop work after the response). Usually it is one quick
+    store call ("nothing queued"); never breaks the chat.
+    """
+    try:
+        tickets.retry_unsent()
+    except Exception as exc:
+        logging.getLogger("shop_bot").warning("unsent ticket retry failed: %s", type(exc).__name__)
+
+
 NO_MODEL_DEBUG = {"provider": None, "model_used": None, "fallback_used": False}
 
 
@@ -171,6 +183,7 @@ def chat(req: ChatRequest, request: Request):
     if pending:
         result, meta = tickets.phone_step(req.session_id, pending, req.message, history)
         record_request(bot.log_request(meta))
+        retry_unsent_tickets()
         return {**result, "debug": {**NO_MODEL_DEBUG, "latency_ms": meta["latency_ms"]}}
 
     limit = check_demo_limit(visitor_id(request))
@@ -186,6 +199,7 @@ def chat(req: ChatRequest, request: Request):
     if result["handoff"] and req.session_id:
         result = tickets.start_handoff(req.session_id, result, meta)
     record_request(bot.log_request(meta))
+    retry_unsent_tickets()
     debug = {k: meta[k] for k in ("provider", "model_used", "latency_ms", "fallback_used")}
     return {**result, "debug": debug}
 

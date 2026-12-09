@@ -14,13 +14,14 @@ Prints counts only: GitHub Actions logs of a public repo are public, so no phone
 
 import argparse
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
-from app import sheets, telegram
+from app import sheets, telegram, tickets
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")   # local runs; GitHub passes secrets as env
 
@@ -90,7 +91,24 @@ def build_report(tickets, now):
     return stats, old_rows
 
 
-def report_text(stats, deleted, delete_failed=False):
+def send_with_retry(text, tries=3, wait_seconds=5):
+    for attempt in range(tries):
+        if telegram.send(text):
+            return True
+        if attempt < tries - 1:
+            time.sleep(wait_seconds)
+    return False
+
+
+def unsent_line(counts):
+    """Report line for the retry of tickets whose sheet write / alert had failed (None if nothing to say)."""
+    if not counts or not any(counts.values()):
+        return None
+    return (f"تذاكر كانت متعلّقة: اتسجّل {counts['saved']} · اتبعت تنبيه {counts['alerted']} · "
+            f"لسه مستنية {counts['still_unsent']} · ضاعت {counts['lost']}")
+
+
+def report_text(stats, deleted, delete_failed=False, unsent=None):
     oldest = stats["oldest_waiting"]
     lines = [
         f"📋 تقرير تذاكر ميدان ١٣ (ديمو) — {stats['date']}",
@@ -102,6 +120,8 @@ def report_text(stats, deleted, delete_failed=False):
         f"اتمسح {deleted} صف أقدم من {RETENTION_DAYS} أيام." if not delete_failed
         else "⚠️ مسح الصفوف القديمة فشل، هيتجرب تاني بكرة.",
     ]
+    if unsent_line(unsent):
+        lines.append(unsent_line(unsent))
     return "\n".join(lines)
 
 
@@ -119,9 +139,10 @@ def main(argv=None):
         print("::warning::GOOGLE_SERVICE_ACCOUNT_B64 / GOOGLE_SHEET_ID not set: no report")
         return 0
 
+    unsent = None if args.dry_run else tickets.retry_unsent(force=True)   # first: they belong in the report
     now = datetime.now(CAIRO)
-    tickets = parse_rows(sheets.read_rows())
-    stats, old_rows = build_report(tickets, now)
+    rows = parse_rows(sheets.read_rows())
+    stats, old_rows = build_report(rows, now)
     deleted, delete_failed = 0, False
     if old_rows and not args.dry_run:
         try:
@@ -130,12 +151,12 @@ def main(argv=None):
         except sheets.SheetError as exc:
             delete_failed = True
             print(f"::warning::deleting old rows failed: {exc}")
-    text = report_text(stats, deleted if not args.dry_run else len(old_rows), delete_failed)
-    sent = False if args.dry_run else telegram.send(text)
+    text = report_text(stats, deleted if not args.dry_run else len(old_rows), delete_failed, unsent)
+    sent = False if args.dry_run else send_with_retry(text)
 
     counts = {k: v for k, v in stats.items() if k != "oldest_waiting"}
     counts.update(oldest_waiting_hours=(stats["oldest_waiting"] or {}).get("hours"), old_rows=len(old_rows),
-                  deleted=deleted, telegram_sent=sent, dry_run=args.dry_run)
+                  deleted=deleted, telegram_sent=sent, dry_run=args.dry_run, unsent=unsent)
     print(counts)
     if not args.dry_run and telegram.enabled() and not sent:
         print("::error::the Telegram report was not sent")

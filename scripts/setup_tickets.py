@@ -56,6 +56,9 @@ def main(argv=None):
                 print("header ok")
             sheets.add_status_dropdown()
             print("status dropdown ok (new / contacted / closed)")
+        except httpx.TransportError as exc:
+            ok = False
+            print(f"sheet: network error ({type(exc).__name__}), check the connection and run again")
         except sheets.SheetError as exc:
             ok = False
             print(f"sheet: {exc} (403 = not shared with the service account, 404 = wrong GOOGLE_SHEET_ID "

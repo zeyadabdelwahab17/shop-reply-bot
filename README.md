@@ -21,3 +21,19 @@ The engineering journal is in [docs/BUILD_LOG.md](docs/BUILD_LOG.md).
 
 ## Hosting
 The app runs on **Vercel** (Hobby plan, serverless): see `vercel.json`. `render.yaml` is **unused**: Render's free plan asked for a credit card.
+
+## Privacy
+This is a public demo. The chat page tells visitors not to type a real phone number (use `01000000000`).
+- **Phone numbers and the conversation text** of a handoff ticket go to one private Google Sheet (shared only
+  with the service account) and, for urgent tickets, to the owner's private Telegram chat. Sheet rows older
+  than 7 days are deleted by the daily job.
+- **Never in logs or monitoring:** request logs and Langfuse traces hold only metadata (model, latency,
+  handoff flag, ticket id, category, priority). No message text, no phone, no IP.
+- **Models never see a phone number:** numbers are masked in the message and in the chat history before any
+  model call.
+- **Upstash (shared store):** "waiting for a phone number" state for 15 minutes (no text, hashed session id),
+  demo counters keyed by a salted hash of the visitor's IP.
+- **One exception:** if a ticket can't be written to the sheet (or its Telegram alert fails), the whole ticket,
+  phone and conversation included, waits in Upstash so it isn't lost. It is retried at most once a minute
+  and by the daily job, deleted as soon as it is sent, and expires after 48 hours at the latest
+  (then only its ticket id is logged as lost).
