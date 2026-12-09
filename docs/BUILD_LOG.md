@@ -470,3 +470,19 @@ checked. Langfuse, production: 32 requests on 26–27 Nov (none since), 31 answe
   still the raw message (as specified), which can contain a name.
 - Daily report run locally against the real sheet: sent on the first try. The job now needs the Upstash
   secrets too (to retry unsent tickets).
+
+### Security fix: bot token in Vercel logs (9 Dec 2026)
+- **Bug:** httpx logs every request URL at INFO, and Telegram's API has the bot token in the URL
+  (`/bot<token>/sendMessage`), so the token showed up in the Vercel runtime logs. **Rotate the token** (BotFather
+  `/revoke`) since those logs were written.
+- **Fix (`app/logsafe.py`, installed on `import app`):** httpx/httpcore/httpx2/openai loggers at WARNING, and a
+  log record factory that redacts every record (message, args, exception text) for any logger and handler:
+  Telegram `/bot<token>/` and bare tokens, `Bearer …`, `token=/key=/secret=/assertion=` values, `user:pass@` in
+  URLs, and the exact values of the secret env variables.
+- Checked the other log lines: Upstash (token in a header; errors carry httpx text → redacted anyway), Google
+  (status codes only; the JWT/access token are in the body/header), Langfuse (basic auth header; response body
+  only), Telegram (exception type only).
+- Tests (`tests/test_logsafe.py`): a real `telegram.send` through httpx with httpx logging forced back to DEBUG →
+  the token is not in the printed output; also tracebacks, other secret shapes, env values.
+- Ticket summary when every model is down: fixed "ملخص مش متاح، شوف المحادثة" (the raw message could hold a name).
+- Preview sheet write failed with HTTP 404: wrong `GOOGLE_SHEET_ID` in Vercel, replaced by the user.

@@ -175,4 +175,5 @@ d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
   logged LOST. `store.run_or_local()` = in-memory fallback for the Redis commands used. README has a Privacy section.
 - Daily job secrets: GOOGLE_SERVICE_ACCOUNT_B64, GOOGLE_SHEET_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN.
-- Tests: 164 passing. Branch `day5-tickets` (not merged).
+- `app/logsafe.py`: no secrets in logs (httpx quiet + redacting record factory). Summary fallback is a fixed line.
+- Tests: 174 passing. Branch `day5-tickets` (not merged).

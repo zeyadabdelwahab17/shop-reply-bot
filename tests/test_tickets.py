@@ -173,7 +173,7 @@ def test_refusal_creates_ticket_without_phone(env):
     done = say("لا", history)
     assert done["ticket_id"] and env["rows"][0]["phone"] == ""
     assert env["rows"][0]["priority"] == "high"           # keyword fallback: summary model down
-    assert env["rows"][0]["summary"] == "الأوردر بتاعي متأخر أسبوع"   # raw last message
+    assert env["rows"][0]["summary"] == tickets.SUMMARY_UNAVAILABLE   # summary model down: fixed line
     assert "من غير رقم" in env["alerts"][0]
 
 
@@ -188,7 +188,8 @@ def test_all_models_down_scripted_reply_still_asks_for_phone(env):
     row = env["rows"][0]
     assert row["category"] == "system_failure"
     assert row["priority"] == "high"                     # intent from keywords ("أشتكي"? no: "غلط")
-    assert row["summary"] == "عايز أشتكي، الأوردر وصل غلط"
+    assert row["summary"] == tickets.SUMMARY_UNAVAILABLE
+    assert "عايز أشتكي، الأوردر وصل غلط" in row["conversation"]
 
 
 def test_low_priority_no_alert(env):

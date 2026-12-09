@@ -7,7 +7,7 @@ Flow (per chat session; the page makes a random session id per visit):
 2. The next message is checked in code (app/phone.py), never by a model:
    valid number -> ticket with phone | "no" -> ticket without phone | invalid -> ask again once,
    then a ticket without phone.
-3. Ticket: one-line summary + category from a model (fallback: keywords + the raw last message), one row in
+3. Ticket: one-line summary + category from a model (fallback: keyword category + a fixed summary line), one row in
    the sheet, and a Telegram alert for high/medium priority (or when the sheet write failed).
 4. Not lost: if the sheet write or the alert fails, the ticket waits in the shared store ("unsent", 48 h TTL)
    and is retried on later chat requests (at most once a minute) and by the daily job. Deleted as soon as
@@ -38,6 +38,7 @@ SESSION_TTL_SECONDS = 15 * 60
 SUMMARY_BUDGET_SECONDS = 8
 SUMMARY_MAX_CHARS = 200
 CONVERSATION_MAX_CHARS = 4000
+SUMMARY_UNAVAILABLE = "ملخص مش متاح، شوف المحادثة"
 SUMMARY_PROMPT = (bot.PROMPTS_DIR / "ticket_summary.txt").read_text(encoding="utf-8")
 
 UNSENT_TTL_SECONDS = 48 * 3600
@@ -281,7 +282,7 @@ def _parse_summary(text):
 
 
 def summarize(items, reason=""):
-    """(category, one-line summary). A model writes it; if every model fails: keywords + the raw message."""
+    """(category, one-line summary). A model writes it; if every model fails: keywords + SUMMARY_UNAVAILABLE."""
     trigger = trigger_message(items)
     messages = [{"role": "system", "content": SUMMARY_PROMPT},
                 {"role": "user", "content": format_conversation(items)}]
@@ -301,8 +302,8 @@ def summarize(items, reason=""):
             return category, phone.mask_phones(summary)
         except Exception as exc:
             log.warning("ticket summary: %s:%s failed (%s)", provider, model, bot.error_type(exc))
-    raw = " ".join(trigger.split())[:SUMMARY_MAX_CHARS] or "(no message)"
-    return guess_category(reason, trigger), raw
+    # No model: a fixed line, never the raw message (it could hold a name). The text is in the conversation column.
+    return guess_category(reason, trigger), SUMMARY_UNAVAILABLE
 
 
 def alert_text(ticket, saved=True):
