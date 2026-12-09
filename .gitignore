@@ -14,3 +14,4 @@ logs/
 mlruns/
 mlflow.db
 evals/results/*.partial.jsonl
+.vscode/
