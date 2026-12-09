@@ -413,76 +413,97 @@ Questions that changed: v2 q04 (wrong → correct), v3 q19 (wrong → correct), 
 - Open issues for later: q17 false handoff (2 of 3 runs), h04 ignores photo requests, Gemini 3.5 Flash too slow
   for the 12 s limit, Groq's 200k tokens/day (~80 chats) is the real daily capacity.
 
-## Day 5 — handoff tickets (30 Nov 2026, built and tested locally; keys not connected yet)
+## Day 5 — handoff tickets (30 Nov – 9 Dec 2026, live 9 Dec)
 
-### Demo report since deploy (Langfuse only, read-only)
+### Starting point: the demo since deploy (Langfuse, read-only, 30 Nov)
 Upstash and Vercel keys exist only in the Vercel dashboard, so unique visitors, cold starts and 5xx were not
-checked. Langfuse, production: 32 requests on 26–27 Nov (none since), 31 answered, 1 per-visitor limit hit.
+checked. Production on 26–27 Nov: 32 requests (none after), 31 answered, 1 per-visitor limit hit.
 - Handoff 10/31 (32%): wholesale 2, discount 2, all models failed 2, return-shipping complaint 1, out of scope 1,
-  "size 7" read as a custom request 2 (debatable: should probably be "we don't have that size").
+  "size 7" read as a custom request 2 (debatable).
 - Answered by qwen 52%, gemini-3.1-flash-lite 42%, nobody 6%. **Fallback 42%**: every fallback started with qwen
-  failing in 300–700 ms with error type `other` (9 times, breaker opened 3 times). Probably Groq's 400
-  `json_validate_failed`, to be confirmed in the Vercel logs and then classified as `bad_output`.
+  failing in 300–700 ms with error type `other` (9 times, breaker opened 3 times); probably Groq's 400
+  `json_validate_failed`, still to be confirmed and classified as `bad_output`.
 - Bot latency p50 1.0 s, p95 5.6 s, max 25 s (both complete failures: a 12 s timeout retried on the last model).
+  → Each handoff used to end the conversation with nothing for the owner to act on. Day 5 turns it into a ticket.
 
 ### What was built
-- `app/phone.py`: Egyptian mobile validation in code: Arabic-Indic digits, separators, +20 / 0020 prefixes,
-  `01[0125]` + 8 digits; refusal words; `mask_phones()` (10+ digit runs → `[رقم]`).
-- `app/tickets.py`: on handoff the reply asks for a number and says why (with the demo note). State in Upstash
-  `srb:sess:<sha256(session)>` for 15 min: only `{asked, reason, system_failure}`. Next message: valid → ticket,
-  "no" → ticket without phone, invalid → asked again once, then ticket without phone. No model and no demo limit
-  on this step. All models down → fixed script (sorry + handoff message + phone question).
-- Ticket: id `T-YYMMDD-XXXXXX`, Cairo time, summary + category by a model (`app/prompts/ticket_summary.txt`,
-  8 s budget); fallback: keyword category + the raw message that caused the handoff. Priority: complaint high,
-  wholesale medium, else low. Category `system_failure` when all models were down (priority still from intent).
-- `app/sheets.py`: service account JWT (RS256 with `cryptography`) → access token, RAW append (phone keeps its 0,
-  no formulas), read, delete rows, status dropdown. One retry; if the write fails the Telegram alert carries
-  the conversation so the ticket is not lost.
-- `app/telegram.py`: alerts for high/medium (and failed sheet writes), max 20 per Cairo day (Upstash counter).
-- `scripts/daily_report.py` + `.github/workflows/daily-report.yml`: 09:00 Cairo (cron 06:00 and 07:00 UTC, the
-  script keeps the one that is 09:00 in Cairo today, so summer time works). Yesterday's tickets, still "new",
-  oldest waiting, system-failure tickets; deletes rows older than 7 days; logs print counts only.
-- `scripts/setup_tickets.py`: finds the Telegram chat id, writes the header + dropdown, sends a test message.
-- Privacy: phone numbers are masked in the message and the history before any model call (the page sends the
-  history back), so a number never reaches Groq/Gemini, logs or Langfuse. Langfuse gets ticket id, category,
-  priority and flags. `/stats` does not count the no-model ticket steps as answers.
-- Chat page: random session id per visit, yellow demo note ("don't enter a real number, use 01000000000"),
-  ticket id under the confirmation.
-- Local run (real qwen, empty Sheets/Telegram keys): handoff → "0131" asked again → "+20 100 000 0000" →
-  ticket created, model category complaint/high, "not saved: Google Sheet not configured" logged.
-- Tests: 156 passing (65 new, all mocked).
+- **Phone step, in code, no LLM** (`app/phone.py`): Arabic-Indic digits, spaces/dashes, `+20` / `0020`, must be
+  `01[0125]` + 8 digits. Invalid → asked again once, then a ticket without phone; "لا / no / مش عايز…" → ticket
+  without phone. This step uses no model and does not count against the demo limit (each ticket needs a
+  handoff first, and handoffs are limited).
+- **Flow** (`app/tickets.py`): on handoff the reply asks for a number and says why, with the demo note
+  ("don't use your real number, write 01000000000"). All models down → fixed script (sorry + handoff message +
+  phone question), so no customer is lost. "Waiting for phone" lives in Upstash for 15 min under a hash of a
+  random per-visit session id, holding only `{asked, reason, system_failure}`.
+- **Ticket**: id `T-YYMMDD-XXXXXX`, Cairo time, one-sentence summary + category by a model
+  (`app/prompts/ticket_summary.txt`, 8 s budget). Priority: complaint high, wholesale medium, else low. All models
+  down at handoff → category `system_failure`, priority still from the intent. Summary model down → keyword
+  category + fixed summary "ملخص مش متاح، شوف المحادثة".
+- **Google Sheet** (`app/sheets.py`): service account, JWT signed RS256 with `cryptography`, plain httpx (no
+  Google SDK). RAW values (the phone keeps its 0; nothing runs as a formula). Columns: ticket_id, timestamp,
+  channel, session, phone, category, priority, summary, conversation, status (dropdown new/contacted/closed),
+  first_contact_time.
+- **Telegram** (`app/telegram.py`): instant alert for high/medium (and whenever the sheet write failed, with the
+  conversation), at most 20 per Cairo day (Upstash counter).
+- **Unsent queue**: sheet write or alert failed → the ticket waits in Upstash (`srb:unsent:*`, 48 h TTL), retried
+  on later chat requests (shared 60 s lock) and by the daily job. Ids already in the sheet are never appended
+  again (no duplicates). Expired → logged as LOST (id only). `store.run_or_local()` gives the same Redis commands
+  in memory when Upstash is off or down.
+- **Daily report** (`scripts/daily_report.py`, `.github/workflows/daily-report.yml`): 09:00 Cairo. Cron is UTC
+  and Egypt has summer time, so it is scheduled at 06:00 and 07:00 UTC and the script keeps the run whose
+  scheduled hour is 09:00 in Cairo that day. Retries unsent tickets; reports yesterday's tickets, tickets still
+  "new", the oldest waiting one and system-failure tickets; deletes rows older than 7 days; GitHub logs show
+  counts only (public repo).
+- **Privacy**: phone numbers are masked in the message AND the history before every model call (the page sends
+  the history back, so a number typed earlier would otherwise reach Groq on the next question). Logs and
+  Langfuse get ticket id, category, priority and flags only. README has a Privacy section, including the one
+  exception (an unsent ticket waits in Upstash for at most 48 h).
+- `scripts/setup_tickets.py`: finds the Telegram chat id, writes the header + status dropdown, sends a test
+  message. `/stats` does not count the no-model ticket steps as answers.
 
-### Day 5 setup and fixes (9 Dec 2026)
-- Real setup: service account + private sheet (tab renamed from Google's default `الورقة1` to `Tickets`), header +
-  status dropdown, Telegram bot `@midan13_alerts_bot`. One fake ticket end to end (complaint, high, 01000000000):
-  row saved; the alert timed out on the dev PC's flaky connection to Telegram and was resent by hand.
-- **Lost ticket found:** during a network drop the first fake ticket (`T-261209-463E15`) failed the sheet write
-  AND the alert, so it existed only as a log line. Fix (approved): unsent tickets wait in Upstash
-  (`srb:unsent:t:<id>` + set `srb:unsent`, 48 h TTL) and are retried on later chat requests (shared 60 s lock)
-  and by the daily job; already-in-sheet ids are not appended again (no duplicates); expired → logged as LOST
-  (id only). The sheet write is now tried once per request (the queue does the rest). Privacy exception
-  documented in the README.
-- `store.run_or_local()`: the same few Redis commands in memory when Upstash is not configured or down
-  (session state and the unsent queue use one code path; tests run on it).
-- Summary prompt: one short sentence in correct Egyptian Arabic with examples ("مشاكي" → "مشتكي"), no names or
-  numbers. Checked live: "العميل مشتكي إن طلبه اتأخر أسبوع ومحدش رد عليه."; a message with a name and a
-  number became "عايز ٥٠ هودي جملة وبيطلب حد من المحل يتواصل معاه." If every model is down the summary is
-  still the raw message (as specified), which can contain a name.
-- Daily report run locally against the real sheet: sent on the first try. The job now needs the Upstash
-  secrets too (to retry unsent tickets).
+### Decisions
+- GitHub Actions for the daily report, not a Vercel cron: no public endpoint to protect, and the secrets stay
+  in GitHub.
+- The sheet write is tried once while the customer waits; the unsent queue does the retrying.
+- Summary fallback is a fixed line, not the raw message (the raw message can contain a name).
+- Session state and the unsent queue fall back to the instance's memory if Upstash is down (fail safe, not
+  shared).
 
-### Security fix: bot token in Vercel logs (9 Dec 2026)
-- **Bug:** httpx logs every request URL at INFO, and Telegram's API has the bot token in the URL
-  (`/bot<token>/sendMessage`), so the token showed up in the Vercel runtime logs. **Rotate the token** (BotFather
-  `/revoke`) since those logs were written.
-- **Fix (`app/logsafe.py`, installed on `import app`):** httpx/httpcore/httpx2/openai loggers at WARNING, and a
-  log record factory that redacts every record (message, args, exception text) for any logger and handler:
-  Telegram `/bot<token>/` and bare tokens, `Bearer …`, `token=/key=/secret=/assertion=` values, `user:pass@` in
-  URLs, and the exact values of the secret env variables.
-- Checked the other log lines: Upstash (token in a header; errors carry httpx text → redacted anyway), Google
-  (status codes only; the JWT/access token are in the body/header), Langfuse (basic auth header; response body
-  only), Telegram (exception type only).
-- Tests (`tests/test_logsafe.py`): a real `telegram.send` through httpx with httpx logging forced back to DEBUG →
-  the token is not in the printed output; also tracebacks, other secret shapes, env values.
-- Ticket summary when every model is down: fixed "ملخص مش متاح، شوف المحادثة" (the raw message could hold a name).
-- Preview sheet write failed with HTTP 404: wrong `GOOGLE_SHEET_ID` in Vercel, replaced by the user.
+### Problems and fixes
+- **Lost ticket (found 9 Dec):** during a network drop on the dev PC the fake ticket `T-261209-463E15` failed the
+  sheet write AND the alert, so it existed only as a log line → the unsent queue above.
+- **Default tab name:** the new sheet's only tab was Google's Arabic default `الورقة1` (Sheets API: HTTP 400);
+  renamed to `Tickets` after checking it was empty.
+- **Token with quotes in `.env`:** python-dotenv strips them, a raw reader did not (Telegram 404). Values pasted
+  into Vercel/GitHub must have no quotes.
+- **Flaky connection from the dev PC** to Telegram (and at times to everything): setup and tests had to retry;
+  `setup_tickets` now prints one line on a network error; the daily report retries its Telegram send 3 times.
+- **Preview env timing:** Vercel applies changed env variables only to NEW deployments, and previews use the
+  Preview-scoped variables. Fixing a value means: set it for Preview + Production, then redeploy.
+- **Sheet ID 404 on the preview:** `GOOGLE_SHEET_ID` was pasted wrong in Vercel (sheet write → HTTP 404, ticket
+  `T-261209-2B2F26` went to the unsent queue). Exact values were written to `D:\secrets\vercel-values.txt` with
+  their lengths (key 3188 chars, sheet id 44) for checking; after the fix the queued ticket reached the sheet by
+  itself on a later request, once, as designed.
+- **Bot token in Vercel logs (security):** httpx logs every request URL at INFO, and Telegram's API has the token
+  in the URL (`/bot<token>/sendMessage`). Fix: `app/logsafe.py`, installed on `import app`: httpx/httpcore/
+  httpx2/openai at WARNING, and a log-record factory that redacts every record (message, args, traceback):
+  Telegram `/bot<token>/` and bare tokens, `Bearer …`, `token=/key=/secret=/assertion=` values, `user:pass@`,
+  and the exact values of the secret env variables. Upstash, Google and Langfuse log lines checked (secrets
+  travel in headers/body; error text is redacted anyway). Test: a real `telegram.send` through httpx with httpx
+  logging forced back to DEBUG prints `bot<redacted>`. The old token was in Vercel's logs, so rotating it
+  (BotFather `/revoke`) was recommended.
+- Summary prompt: one sentence in correct Egyptian Arabic with examples ("مشاكي" → "مشتكي"), no names or numbers.
+
+### Live check (9 Dec 2026, production, main `300dd7a`)
+- Vercel deployed main (`fra1`), GitHub pytest green.
+- "عايز آخد 50 تيشيرت جملة، سعر الجملة كام؟" → qwen handoff in 829 ms (1.4 s end to end), phone question with the
+  demo note → "01000000000" → ticket `T-261209-21B136` in 1.2 s (1.4 s end to end).
+- Sheet row: wholesale / medium / status new / phone 01000000000 / summary "عايز ٥٠ تيشيرت جملة وبيسأل على سعر
+  الجملة." / phone masked as `[رقم]` in the conversation column.
+- Langfuse production trace: `ticket_saved=true`, `ticket_alert=sent` (Telegram accepted the 🟠 alert).
+
+### Day 5 numbers
+- Tests: 91 → **174** passing (all mocked: no real model, Sheets, Telegram or Upstash call in CI).
+- Ticket step latency: 1.2 s live (summary model + sheet write + alert), phone retry step ~0 ms (no model).
+- Sheet after the checks: 4 rows (`T-261209-D2DDA7` local, `T-261209-2B2F26` preview, recovered from the unsent
+  queue, `T-261209-5CF4A9`, `T-261209-21B136` live check).

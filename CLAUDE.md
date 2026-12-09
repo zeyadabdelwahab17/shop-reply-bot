@@ -32,7 +32,7 @@ Small and focused: one problem, solved well, easy to see. No extra features.
   Mocked pytest runs on every push; the real 30-question eval runs only on manual trigger
   (`workflow_dispatch`), because of the free-tier quota.
 - Day 4: held-out eval + deploy to Vercel + Langfuse monitoring + stats page + demo limits — **DONE (26 Nov 2026)**
-- Day 5: handoff tickets — **BUILT + TESTED LOCALLY (30 Nov 2026)**, waiting for the user's Google/Telegram keys:
+- Day 5: handoff tickets — **DONE (live 9 Dec 2026, main `300dd7a`)**:
   - ask for the customer's phone, validated in code (11 digits, starts with 010/011/012/015)
   - scripted no-LLM fallback reply when all models are down
   - private Google Sheet with columns: ticket_id, timestamp (Cairo), channel, session, phone, category, priority,
@@ -42,9 +42,7 @@ Small and focused: one problem, solved well, easy to see. No extra features.
   - phone numbers live only in the sheet: never in logs or Langfuse
 
 ## Remaining plan (set 8 Dec 2026, in this order; one step per request)
-a. **Finish Day 5 (handoff tickets).** Code is local only (not committed). Needs the user's Google service account
-   + sheet + Telegram bot, `scripts/setup_tickets.py`, env vars in .env / Vercel / GitHub secrets, commit + deploy,
-   live check.
+a. ~~Finish Day 5 (handoff tickets)~~ — **DONE 9 Dec 2026** (merged to main, live check passed).
 b. **Prompt v4** (`app/prompts/system_v4.txt`; v2 stays the default until v4 wins):
    - fix the q17 false handoff;
    - photo requests (h04): say we can't send photos, then list the matching products with their stock;
@@ -161,7 +159,7 @@ d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
   dashboard shows the default `iad1`. Upstash database is in Frankfurt.
 - Tests: 91 passing.
 
-## State after Day 5 (built, keys not connected yet)
+## State after Day 5 (live 9 Dec 2026)
 - `app/phone.py` (validation, refusal, `mask_phones`), `app/tickets.py` (flow + summary), `app/sheets.py`
   (service account JWT via `cryptography`, plain httpx), `app/telegram.py` (alerts, 20/day cap).
 - `/chat` takes `session_id` (page makes one per visit) and returns `ticket_id`. Phone step: no model, no demo limit.
@@ -176,4 +174,4 @@ d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
 - Daily job secrets: GOOGLE_SERVICE_ACCOUNT_B64, GOOGLE_SHEET_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN.
 - `app/logsafe.py`: no secrets in logs (httpx quiet + redacting record factory). Summary fallback is a fixed line.
-- Tests: 174 passing. Branch `day5-tickets` (not merged).
+- Tests: 174 passing. Merged to main (`300dd7a`); Vercel + GitHub secrets set by the user.
