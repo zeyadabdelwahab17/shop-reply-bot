@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ميدان ١٣ | شات خدمة العملاء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  // Embed mode (the landing page shows this same page in an iframe): no outer frame, no home link.
+  if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embed");
+</script>
+<style>
+  /* Light messaging UI: close to a familiar chat app, not a copy of one. Always light, also inside the dark landing. */
+  :root {
+    color-scheme: light;
+    --header: #0a6b58;
+    --header-text: #ffffff;
+    --chat-bg: #ece6dd;
+    --bubble-bot: #ffffff;
+    --bubble-user: #dcf5d6;
+    --text: #111b21;
+    --muted: #5f6f78;
+    --bar-bg: #f3f2ef;
+    --input-bg: #ffffff;
+    --chip-bg: #ffffff;
+    --chip-border: #d3d8d6;
+    --send: #0f8f74;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, "IBM Plex Sans Arabic", Arial, sans-serif;
+    letter-spacing: 0;
+    background: #d9d3c9;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 760px;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--chat-bg);
+    box-shadow: 0 0 24px rgba(0,0,0,.10);
+  }
+  .embed body { background: var(--chat-bg); }
+  .embed .app { max-width: none; box-shadow: none; }
+  .home-link { color: #fff; font-size: 12.5px; opacity: .9; text-decoration: none; white-space: nowrap; }
+  .home-link:hover { text-decoration: underline; }
+  .embed .home-link { display: none; }
+  header {
+    background: var(--header);
+    color: var(--header-text);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #ffffff; color: var(--header);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 16px; flex: none;
+  }
+  .title { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  .subtitle { font-size: 13px; opacity: .85; }
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .row { display: flex; flex-direction: column; max-width: 80%; }
+  .row.bot { align-self: flex-start; }   /* right side in RTL */
+  .row.user { align-self: flex-end; }    /* left side in RTL */
+  .bubble {
+    padding: 7px 10px 8px;
+    border-radius: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    box-shadow: 0 1px .5px rgba(11,20,26,.13);
+  }
+  .bot .bubble { background: var(--bubble-bot); border-top-right-radius: 0; }
+  .user .bubble { background: var(--bubble-user); border-top-left-radius: 0; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 3px; padding: 0 4px; }
+  .note.handoff { color: var(--header); font-weight: 600; }
+  .debug {
+    display: none;
+    direction: ltr; text-align: left;
+    font-family: "IBM Plex Mono", Consolas, "Courier New", monospace;
+    font-size: 11.5px; color: var(--muted);
+    margin-top: 3px; padding: 0 4px;
+    overflow-wrap: anywhere;
+  }
+  body.show-debug .debug { display: block; }
+  .debug-toggle {
+    margin-inline-start: auto;
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; opacity: .85; cursor: pointer;
+    user-select: none;
+  }
+  .debug-toggle input { accent-color: #25d366; cursor: pointer; }
+  .typing .bubble { color: var(--muted); font-style: italic; }
+  .error .bubble { background: #fde8e8; }
+  .day {
+    align-self: center;
+    background: #ffffff; color: var(--muted);
+    font-size: 12.5px; padding: 5px 12px; border-radius: 8px;
+    box-shadow: 0 1px .5px rgba(11,20,26,.13);
+    margin-bottom: 6px; text-align: center;
+  }
+  .demo-note {
+    align-self: center; max-width: 92%;
+    background: #fff5c4; color: #54470b;
+    font-size: 12.5px; padding: 6px 12px; border-radius: 8px;
+    text-align: center; margin-bottom: 6px;
+  }
+  .bar {
+    background: var(--bar-bg);
+    padding: 8px 12px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  form { display: flex; gap: 8px; align-items: center; }
+  #input {
+    flex: 1; min-width: 0;
+    border: none; border-radius: 22px;
+    padding: 11px 16px;
+    font: inherit; font-size: 15px;
+    background: var(--input-bg); color: var(--text);
+    outline: none;
+  }
+  #send {
+    width: 44px; height: 44px; flex: none;
+    border: none; border-radius: 50%;
+    background: var(--send); color: #ffffff;
+    font-size: 18px; cursor: pointer;
+    display: grid; place-items: center;
+  }
+  #send:disabled { opacity: .5; cursor: default; }
+  #send svg { transform: scaleX(-1); } /* arrow points left in RTL */
+  .examples {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 8px;
+  }
+  .examples button {
+    border: 1px solid var(--chip-border);
+    background: var(--chip-bg); color: var(--text);
+    border-radius: 16px;
+    padding: 6px 12px;
+    font: inherit; font-size: 13px;
+    cursor: pointer;
+  }
+  .examples button:disabled { opacity: .5; cursor: default; }
+  .examples button:hover:not(:disabled) { border-color: var(--send); }
+  #input:focus-visible, #send:focus-visible, .examples button:focus-visible { outline: 2px solid var(--send); outline-offset: 2px; }
+  @media (max-width: 480px) {
+    .examples { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .examples::-webkit-scrollbar { display: none; }
+    .examples button { flex: none; }
+    .row { max-width: 88%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="avatar">١٣</div>
+    <div>
+      <div class="title">ميدان ١٣</div>
+      <div class="subtitle">خدمة العملاء · بيرد عليك بوت</div>
+    </div>
+    <label class="debug-toggle" title="Show model, latency and reason under each reply">
+      <input type="checkbox" id="debugToggle"> debug
+    </label>
+    <a class="home-link" href="/">عن المشروع</a>
+  </header>
+
+  <main id="messages" aria-live="polite">
+    <div class="day">محل وهمي للتجربة. اسأل عن الأسعار، المقاسات، الشحن أو الاسترجاع.</div>
+    <div class="demo-note" role="note">⚠️ ده ديمو: متكتبش رقم موبايلك الحقيقي ولا أي بيانات شخصية.
+      لو البوت طلب رقم، اكتب <bdi dir="ltr">01000000000</bdi></div>
+    <div class="row bot"><div class="bubble">أهلًا بيك في ميدان ١٣ 👋 تحب تسأل عن إيه؟</div></div>
+  </main>
+
+  <div class="bar">
+    <form id="form" autocomplete="off">
+      <input id="input" type="text" maxlength="1000" placeholder="اكتب رسالة" aria-label="اكتب رسالة">
+      <button id="send" type="submit" aria-label="إرسال">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/>
+        </svg>
+      </button>
+    </form>
+    <div class="examples" id="examples">
+      <button type="button">الهودي بكام؟</button>
+      <button type="button">طولي 178 ووزني 80 ألبس مقاس إيه في الهودي؟</button>
+      <button type="button">الشحن لإسكندرية بكام وبياخد قد إيه؟</button>
+      <button type="button">عايز آخد 50 قطعة جملة، سعر الجملة كام؟</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const HISTORY_LIMIT = 12;  // the server sends only the last 6 to the model; a ticket keeps up to 12
+  // Random id for this visit only (not stored): lets the server remember "waiting for a phone number".
+  function randomId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+  }
+  const SESSION_ID = randomId();
+  const messages = document.getElementById("messages");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const sendBtn = document.getElementById("send");
+  const exampleBtns = document.querySelectorAll("#examples button");
+  const history = []; // [{role: "user"|"bot", text}]
+  let busy = false;
+
+  function addBubble(role, text, extraClass, note, noteClass) {
+    const row = document.createElement("div");
+    row.className = "row " + role + (extraClass ? " " + extraClass : "");
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = text;
+    row.appendChild(bubble);
+    if (note) {
+      const n = document.createElement("div");
+      n.className = "note" + (noteClass ? " " + noteClass : "");
+      n.textContent = note;
+      row.appendChild(n);
+    }
+    messages.appendChild(row);
+    messages.scrollTop = messages.scrollHeight;
+    return row;
+  }
+
+  function addDebug(row, data) {
+    const d = data.debug || {};
+    const line = document.createElement("div");
+    line.className = "debug";
+    line.textContent =
+      "model: " + (d.model_used ? (d.provider + ":" + d.model_used) : "none") + (d.fallback_used ? " (fallback)" : "") +
+      " · " + (d.latency_ms ?? "?") + " ms" +
+      " · handoff: " + data.handoff +
+      " · reason: " + (data.reason || "-");
+    row.appendChild(line);
+  }
+
+  // Debug toggle: off by default, remembered in this browser only.
+  const debugToggle = document.getElementById("debugToggle");
+  function applyDebug(on) {
+    document.body.classList.toggle("show-debug", on);
+    debugToggle.checked = on;
+  }
+  try { applyDebug(localStorage.getItem("debug") === "1"); } catch (e) { applyDebug(false); }
+  debugToggle.addEventListener("change", () => {
+    applyDebug(debugToggle.checked);
+    try { localStorage.setItem("debug", debugToggle.checked ? "1" : "0"); } catch (e) {}
+  });
+
+  function setBusy(value) {
+    busy = value;
+    sendBtn.disabled = value;
+    exampleBtns.forEach(b => b.disabled = value);
+  }
+
+  async function send(text) {
+    text = text.trim();
+    if (!text || busy) return;
+    const previous = history.slice(-HISTORY_LIMIT);
+    addBubble("user", text);
+    history.push({ role: "user", text });
+    input.value = "";
+    setBusy(true);
+    const typing = addBubble("bot", "بيكتب…", "typing");
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text, history: previous, session_id: SESSION_ID }),
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      typing.remove();
+      const note = data.ticket_id ? "رقم الطلب: " + data.ticket_id : (data.handoff ? "تم تحويل المحادثة لموظف" : "");
+      const row = addBubble("bot", data.reply, "", note, note ? "handoff" : "");
+      addDebug(row, data);
+      history.push({ role: "bot", text: data.reply });
+    } catch (err) {
+      typing.remove();
+      addBubble("bot", "حصلت مشكلة في الاتصال، جرّب تبعت تاني.", "error");
+    } finally {
+      setBusy(false);
+      input.focus();
+    }
+  }
+
+  form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
+  exampleBtns.forEach(b => b.addEventListener("click", () => send(b.textContent)));
+</script>
+</body>
+</html>
