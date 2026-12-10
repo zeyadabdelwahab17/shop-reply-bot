@@ -48,7 +48,7 @@
   </header>
 
   <main class="container" style="padding: 0;">
-    <span class="glass-pill"><span class="dot" aria-hidden="true"></span>أرقام متقاسة، مش وعود</span>
+    <span class="glass-pill"><span class="dot" aria-hidden="true"></span>أرقام مقيسة، لا وعود</span>
     <h1 class="headline">دقة البوت</h1>
 
     <section class="glass-card card">
@@ -60,24 +60,24 @@
           <div class="value" id="holdout" dir="ltr">—</div><div class="sub" id="holdout-sub"></div></div>
       </div>
       <div class="meta" id="eval-meta"></div>
-      <div class="note">التصحيح أوتوماتيك وثابت (من غير LLM بيحكم): الرد صح بس لو فيه المعلومات الصح، مفيهوش معلومة غلط، والتحويل لحد من المحل في مكانه.
-        أسئلة الـ holdout اتكتبت كعميل حقيقي ومبنعدلش البرومبت عشانها.</div>
+      <div class="note">التصحيح آلي وثابت (بلا نموذج لغوي يحكم): يُعدّ الرد صحيحًا فقط إذا تضمّن المعلومات الصحيحة، وخلا من أي معلومة خاطئة، وجاء التحويل إلى المحل في موضعه.
+        أسئلة الـ holdout كُتبت بأسلوب عميل حقيقي، ولا نعدّل التعليمات من أجلها.</div>
     </section>
 
     <section class="glass-card card story">
-      <h2>ليه <span class="ltr">v2</span> مش <span class="ltr">v3</span>؟</h2>
-      برومبت <span class="ltr">v3</span> كان المفروض يحسّن الردود، بس <b>اترفض</b>: قال إن تيشيرت خلصان "أيوه متوفر".
-      اخترنا <span class="ltr">v2</span> (<bdi class="mono">100%</bdi> مقابل <bdi class="mono">93.5%</bdi> على <bdi class="mono">31</bdi> سؤال).
+      <h2>لماذا <span class="ltr">v2</span> وليس <span class="ltr">v3</span>؟</h2>
+      كان الهدف من التعليمات <span class="ltr">v3</span> تحسين الردود، لكنها <b>رُفضت</b>: قالت عن تيشيرت نافد «أيوه متوفر».
+      اخترنا <span class="ltr">v2</span> (<bdi class="mono">100%</bdi> مقابل <bdi class="mono">93.5%</bdi> على <bdi class="mono">31</bdi> سؤالًا).
     </section>
 
     <section class="glass-card card">
       <h2>الاستخدام الحي</h2>
       <div class="tiles">
-        <div class="tile"><div class="label">عدد الرسايل</div><div class="value" id="requests" dir="ltr">—</div></div>
-        <div class="tile"><div class="label">موديل احتياطي (<span class="ltr">fallback</span>)</div><div class="value" id="fallback" dir="ltr">—</div></div>
-        <div class="tile"><div class="label">اتحولت لحد من المحل</div><div class="value" id="handoff" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">عدد الرسائل</div><div class="value" id="requests" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">نموذج احتياطي (<span class="ltr">fallback</span>)</div><div class="value" id="fallback" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">حُوّلت إلى فريق المحل</div><div class="value" id="handoff" dir="ltr">—</div></div>
         <div class="tile"><div class="label">متوسط وقت الرد</div><div class="value" id="latency" dir="ltr">—</div></div>
-        <div class="tile"><div class="label">وصلت لحد الديمو</div><div class="value" id="limits" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">بلغت حد النسخة التجريبية</div><div class="value" id="limits" dir="ltr">—</div></div>
       </div>
       <div class="note" id="live-note"></div>
     </section>
@@ -96,7 +96,7 @@
       <div class="footer-links">
         <a href="https://github.com/zeyadabdelwahab17/shop-reply-bot" rel="noopener"><span class="ltr">GitHub</span></a>
         <a href="/">الرئيسية</a>
-        <a href="/chat">الشات</a>
+        <a href="/chat">المحادثة</a>
       </div>
     </div>
   </footer>
@@ -111,16 +111,16 @@
   fetch("/stats.json").then((r) => r.json()).then(({ eval: ev, live }) => {
     if (ev.main) {
       $("main-mean").textContent = pct(ev.main.mean);
-      $("main-sub").innerHTML = `متوسط ${ltr(ev.main.runs)} مرات، أقل نتيجة ${ltr(ev.main.min + "%")} — ${ltr(ev.main.questions)} سؤال`;
+      $("main-sub").innerHTML = `متوسط ${ltr(ev.main.runs)} مرات، وأدنى نتيجة ${ltr(ev.main.min + "%")} — ${ltr(ev.main.questions)} سؤالًا`;
     }
     if (ev.holdout) {
       $("holdout").textContent = pct(ev.holdout.accuracy);
-      $("holdout-sub").innerHTML = `${ltr(ev.holdout.correct)} من ${ltr(ev.holdout.graded)} سؤال`;
+      $("holdout-sub").innerHTML = `${ltr(ev.holdout.correct)} من ${ltr(ev.holdout.graded)} سؤالًا`;
     }
     const m = ev.main || ev.holdout;
     if (m) {
-      $("eval-meta").innerHTML = `التاريخ: ${ltr(day(m.date))} · البرومبت: ${ltr(ev.prompt_version)}` +
-        ` · الموديل: ${ltr(m.model)}`;
+      $("eval-meta").innerHTML = `التاريخ: ${ltr(day(m.date))} · نسخة التعليمات: ${ltr(ev.prompt_version)}` +
+        ` · النموذج: ${ltr(m.model)}`;
     }
     $("requests").textContent = live.requests;
     $("fallback").textContent = pct(live.fallback_pct);
@@ -128,10 +128,10 @@
     $("latency").textContent = live.avg_latency_ms === null ? "—" : `${(live.avg_latency_ms / 1000).toFixed(1)} s`;
     $("limits").textContent = live.limit_hits;
     const src = live.source === "langfuse"
-      ? "المصدر: Langfuse — كل الرسايل من أول ما البوت اشتغل أونلاين (مش بتتمسح مع الريستارت)."
-      : "المصدر: ذاكرة السيرفر — عدّاد مؤقت لنسخة واحدة من السيرفر بس، وبيتصفّر كتير.";
-    $("live-note").textContent = src + " مفيش نص رسايل أو أرقام تليفونات بتتسجل.";
-  }).catch(() => { $("live-note").textContent = "مقدرناش نحمّل الأرقام دلوقتي."; });
+      ? "المصدر: Langfuse — كل الرسائل منذ إطلاق البوت على الإنترنت (لا تُمسح عند إعادة التشغيل)."
+      : "المصدر: ذاكرة الخادم — عدّاد مؤقت لنسخة واحدة من الخادم فقط، ويُصفَّر كثيرًا.";
+    $("live-note").textContent = src + " لا تُسجَّل نصوص الرسائل ولا أرقام الهواتف.";
+  }).catch(() => { $("live-note").textContent = "تعذّر تحميل الأرقام الآن."; });
 </script>
 </body>
 </html>

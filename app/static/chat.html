@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="format-detection" content="telephone=no">
-<title>ميدان ١٣ | شات خدمة العملاء</title>
+<title>ميدان ١٣ | محادثة خدمة العملاء</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -178,7 +178,7 @@
     <div class="avatar">١٣</div>
     <div>
       <div class="title">ميدان ١٣</div>
-      <div class="subtitle">خدمة العملاء · بيرد عليك بوت</div>
+      <div class="subtitle">خدمة العملاء · يرد عليك بوت</div>
     </div>
     <label class="debug-toggle" title="Show model, latency and reason under each reply">
       <input type="checkbox" id="debugToggle"> debug
@@ -187,9 +187,9 @@
   </header>
 
   <main id="messages" aria-live="polite">
-    <div class="day">محل وهمي للتجربة. اسأل عن الأسعار، المقاسات، الشحن أو الاسترجاع.</div>
-    <div class="demo-note" role="note">⚠️ ده ديمو: متكتبش رقم موبايلك الحقيقي ولا أي بيانات شخصية.
-      لو البوت طلب رقم، اكتب <bdi dir="ltr">01000000000</bdi></div>
+    <div class="day">محل تجريبي. اسأل عن الأسعار أو المقاسات أو الشحن أو الاسترجاع.</div>
+    <div class="demo-note" role="note">⚠️ هذه نسخة تجريبية: لا تكتب رقم موبايلك الحقيقي أو أي بيانات شخصية.
+      إذا طلب البوت رقمًا، اكتب <bdi dir="ltr">01000000000</bdi></div>
     <div class="row bot"><div class="bubble">أهلًا بيك في ميدان ١٣ 👋 تحب تسأل عن إيه؟</div></div>
   </main>
 
@@ -286,7 +286,7 @@
     history.push({ role: "user", text });
     input.value = "";
     setBusy(true);
-    const typing = addBubble("bot", "بيكتب…", "typing");
+    const typing = addBubble("bot", "يكتب…", "typing");
     try {
       const res = await fetch("/chat", {
         method: "POST",
@@ -296,13 +296,13 @@
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
       typing.remove();
-      const note = data.ticket_id ? "رقم الطلب: " + data.ticket_id : (data.handoff ? "تم تحويل المحادثة لموظف" : "");
+      const note = data.ticket_id ? "رقم الطلب: " + data.ticket_id : (data.handoff ? "تم تحويل المحادثة إلى موظف" : "");
       const row = addBubble("bot", data.reply, "", note, note ? "handoff" : "");
       addDebug(row, data);
       history.push({ role: "bot", text: data.reply });
     } catch (err) {
       typing.remove();
-      addBubble("bot", "حصلت مشكلة في الاتصال، جرّب تبعت تاني.", "error");
+      addBubble("bot", "تعذّر الاتصال، حاول الإرسال مرة أخرى.", "error");
     } finally {
       setBusy(false);
       input.focus();
