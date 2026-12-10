@@ -507,3 +507,58 @@ checked. Production on 26–27 Nov: 32 requests (none after), 31 answered, 1 per
 - Ticket step latency: 1.2 s live (summary model + sheet write + alert), phone retry step ~0 ms (no model).
 - Sheet after the checks: 4 rows (`T-261209-D2DDA7` local, `T-261209-2B2F26` preview, recovered from the unsent
   queue, `T-261209-5CF4A9`, `T-261209-21B136` live check).
+
+## Step c — front-end redesign (10 Dec 2026, live on main `a7cce6e`)
+
+Branch `redesign` from main (`prompt-v4` untouched, no prompt change: `PROMPT_VERSION` stays v2). Skill:
+`.claude/skills/midan13-modern-saas-ui/SKILL.md`. The user reviewed the first preview on a real iPhone (look
+approved, mobile issues listed below), then asked for the fixes and a copy pass before the merge.
+
+### What was built
+- `/` landing (`app/static/index.html`): dark aurora stage + smoked-glass cards. Copy and measured stats on the
+  right, the REAL chat on the left; chat first below 1024px. Sections: "كيف يعمل" (5 steps with HTML/CSS
+  mockups labelled "مثال", fake data, demo number 01000000000: chat example, phone step, one sheet row with the
+  real columns, the Telegram alert and the daily report in their real text formats), "ما الذي يميّزه" (5 cards),
+  footer with tech chips and links.
+- `/chat` (`app/static/chat.html`, was `index.html`): the one chat page. Light messaging colors close to, not
+  copied from, WhatsApp (header #0a6b58, user bubble #dcf5d6, canvas #ece6dd), no WhatsApp name or logo, no dark
+  mode. `?embed=1` = no outer frame, no home link, no debug toggle; the landing shows it in a lazy iframe.
+- `/stats`: same data, dark theme. Shared styles: `app/static/site.css` (mounted at `/static`).
+- Numbers shown are measured only: 96.8% (31 questions × 3 runs), 93.3% (15 holdout), 175 tests. The landing
+  also reads the two eval numbers from `/stats.json`. No "< 1s" or "24/7". Numbers isolated with `dir="ltr"`.
+
+### Decisions
+- One chat codebase: the landing embeds `/chat?embed=1` instead of a second copy of the chat.
+- Honest positioning: "مساعد خدمة عملاء ذكي للمتاجر الإلكترونية"; WhatsApp/Instagram only as "قابل للربط".
+- Site copy in clear modern Arabic; the bot and everything it sends (replies, Telegram, sheet, daily report) stay
+  in Egyptian Arabic. "وهمي" replaced by "تجريبي" everywhere a visitor can see it.
+
+### Problems and fixes
+- Layout checks (Playwright, 1440 / 390 px): "مثال" badges clipped by `overflow: hidden`; the sheet table opened
+  scrolled to its last column (LTR table inside an RTL scroller); dates broke at hyphens on mobile → fixed.
+- **Mobile scroll lag + unpainted dark area under the hero (iPhone, Safari).** No reveal animations existed. Cause:
+  a fixed full-screen grain layer with `mix-blend-mode` above all content, 4 viewport-sized `filter: blur(85–130px)`
+  layers in a fixed layer, `backdrop-filter` on 15 cards, and a `75dvh` chat iframe resized while Safari's toolbar
+  collapsed. Fix under 768px: the glow is plain radial gradients on the body (scrolls, no filter/blend/fixed), solid
+  smoked cards, lighter shadows, iframe height in `svh`; `prefers-reduced-motion` guard. Measured at 390px:
+  0 backdrop-filter, 0 fixed, 0 filtered elements, nothing at opacity 0. Desktop unchanged.
+- iOS turned 01000000000 into a phone link → `format-detection: telephone=no` on all pages.
+
+### Lighthouse (mobile preset, local server, 3 runs each, Lighthouse 13.8)
+| | Performance | LCP | TBT | CLS |
+|---|---|---|---|---|
+| Before the mobile fix | 98 / 99 / 99 | 1.7 s | 100 / 0 / 0 ms | 0 |
+| After | 99 / 99 / 99 | 1.7 s | 0 / 0 / 0 ms | 0 |
+
+Lighthouse measures loading, not scroll smoothness, so it does not show the lag fix; that needs a check on a
+real iPhone (not confirmed at the time of writing). The preview is behind Vercel login, so Lighthouse ran
+against the local server.
+
+### Live check (10 Dec 2026, production, main `a7cce6e`)
+- Vercel deployed main (`fra1`). `/`, `/chat`, `/stats`, `/stats.json`, `/static/site.css`, `/health`: HTTP 200.
+- New copy served ("محل تجريبي" present, "وهمي" absent); no horizontal overflow at 1440 / 390 px on all 3 pages;
+  `/stats` showed Langfuse live counters.
+- Embedded chat (local, real model): "الهودي بكام؟" → both hoodies with their file prices (1250 / 1400 EGP).
+
+### Numbers
+- Tests: 174 → **175** passing (new: `/chat` page test; extra asserts for the iframe, embed debug, meta tag).
