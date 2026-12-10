@@ -3,306 +3,382 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ميدان ١٣ | واتساب</title>
+<meta name="format-detection" content="telephone=no">
+<title>ميدان ١٣ | مساعد خدمة عملاء ذكي للمتاجر الإلكترونية</title>
+<meta name="description" content="بوت يرد على عملاء المتاجر الإلكترونية بالعامية المصرية من بيانات المحل فقط، وإذا احتاج الأمر إلى إنسان يأخذ رقم العميل ويفتح تذكرة ويُبلغ صاحب المحل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
 <style>
-  :root {
-    --header: #008069;
-    --header-text: #ffffff;
-    --chat-bg: #efeae2;
-    --bubble-bot: #ffffff;
-    --bubble-user: #d9fdd3;
-    --text: #111b21;
-    --muted: #667781;
-    --bar-bg: #f0f2f5;
-    --input-bg: #ffffff;
-    --chip-bg: #ffffff;
-    --chip-border: #d1d7db;
-    --send: #00a884;
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(440px, 540px); gap: 56px; align-items: center;
+    padding: 18px 0 40px; }
+  .hero-copy { padding: 8px 0; }
+  .sub-pill { display: block; color: var(--fg-muted); font-size: .9rem; margin-top: 12px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 12px; font-weight: 600;
+    text-decoration: none; font-size: 1rem; line-height: 1.4; }
+  .btn-primary { background: #5efce4; color: #022c25; }
+  .btn-primary:hover { background: #8dfff0; }
+  .btn-ghost { color: #fff; border: 1px solid rgba(255, 255, 255, .28); background: rgba(4, 12, 11, .5); }
+  .btn-ghost:hover { border-color: rgba(255, 255, 255, .5); }
+  .stats-src { color: var(--fg-muted); font-size: .85rem; margin-top: 12px; }
+  .stats-src a { color: var(--fg-mono-soft); }
+
+  .demo { display: flex; flex-direction: column; gap: 10px; }
+  .demo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px;
+    font-size: .92rem; color: var(--fg-secondary); }
+  .demo-head a { color: #fff; font-weight: 600; text-decoration: none; display: inline-flex; gap: 6px; align-items: center;
+    padding: 5px 12px; border-radius: 999px; background: rgba(4, 12, 11, .6); border: 1px solid rgba(255, 255, 255, .22); }
+  .demo-head a:hover { border-color: rgba(255, 255, 255, .5); }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5efce4;
+    box-shadow: 0 0 0 4px rgba(94, 252, 228, .18); margin-inline-end: 6px; vertical-align: middle; }
+  .chat-bezel { border-radius: 28px; padding: 12px; background: var(--bezel-bg); border: 1px solid var(--bezel-border);
+    -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+    box-shadow: 0 42px 100px rgba(0, 0, 0, .58), 0 12px 30px rgba(0, 0, 0, .30), inset 0 1px 0 var(--bezel-sheen);
+    height: min(780px, calc(100dvh - 140px)); min-height: 560px; display: flex; }
+  .chat-bezel iframe { flex: 1; width: 100%; border: 0; border-radius: 18px; background: #ece6dd; display: block; }
+
+  /* ---------- how it works ---------- */
+  section.block { padding: 72px 0 0; scroll-margin-top: 20px; }
+  .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 18px; counter-reset: step; }
+  .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 32px; align-items: center; padding: 26px 28px; }
+  .step-text { display: flex; gap: 16px; align-items: flex-start; }
+  .step-num { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 600; color: #022c25; background: #5efce4; font-size: 1rem; }
+  .step h3 { margin: 2px 0 6px; font-size: 1.3rem; line-height: 1.45; letter-spacing: 0; }
+  .step p { margin: 0; color: var(--fg-secondary); font-size: 1rem; }
+  .step .tag { display: inline-block; margin-top: 10px; font-size: .82rem; color: var(--fg-mono-soft);
+    border: 1px solid rgba(94, 252, 228, .3); border-radius: 999px; padding: 2px 10px; }
+  .branch { display: flex; align-items: center; gap: 12px; color: var(--fg-mono-accent); font-weight: 600; font-size: 1.05rem;
+    padding: 6px 28px; }
+  .branch::before, .branch::after { content: ""; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, rgba(94, 252, 228, .45), transparent); }
+
+  /* mockups: light product UI on the dark stage */
+  .mock { position: relative; border-radius: 14px; color: #111b21; font-family: "Segoe UI", Tahoma, "IBM Plex Sans Arabic", Arial, sans-serif;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .45); min-width: 0; }
+  .example { position: absolute; top: -10px; inset-inline-start: 14px; z-index: 1; background: #fde68a; color: #422006;
+    font-size: .75rem; font-weight: 700; padding: 1px 10px; border-radius: 999px; line-height: 1.7;
+    font-family: "IBM Plex Sans Arabic", sans-serif; }
+  bdi.n { font-family: "IBM Plex Mono", Consolas, monospace; font-size: .95em; white-space: nowrap; }
+
+  .mock-chat { background: #ece6dd; padding: 20px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .mock-chat .b { max-width: 86%; padding: 6px 10px 7px; border-radius: 8px; font-size: .9rem; line-height: 1.6;
+    box-shadow: 0 1px .5px rgba(11, 20, 26, .13); white-space: pre-line; }
+  .mock-chat .bot { align-self: flex-start; background: #fff; border-top-right-radius: 0; }
+  .mock-chat .user { align-self: flex-end; background: #dcf5d6; border-top-left-radius: 0; }
+  .mock-chat .t { display: block; font-size: .7rem; color: #5f6f78; text-align: left; margin-top: 2px; }
+  .mock-chat .hand { font-size: .78rem; color: #0a6b58; font-weight: 600; align-self: flex-start; padding: 0 4px; }
+
+  .tg { background: #dfe8e3; padding: 0; }
+  .tg-head { border-radius: 14px 14px 0 0; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #ffffff; border-bottom: 1px solid #d5dcd8; }
+  .tg-ava { width: 34px; height: 34px; border-radius: 50%; background: #0a6b58; color: #fff; display: grid; place-items: center;
+    font-weight: 700; font-size: .85rem; flex: none; }
+  .tg-name { font-weight: 600; font-size: .92rem; line-height: 1.3; }
+  .tg-sub { font-size: .75rem; color: #5f6f78; }
+  .tg-app { margin-inline-start: auto; font-size: .72rem; color: #2b6ca3; border: 1px solid #b9d3ea; border-radius: 999px; padding: 1px 9px; }
+  .tg-body { padding: 16px 14px; }
+  .tg-msg { background: #fff; border-radius: 12px; border-top-right-radius: 4px; padding: 9px 12px 6px; font-size: .9rem; line-height: 1.75;
+    max-width: 100%; box-shadow: 0 1px 1px rgba(0, 0, 0, .08); }
+  .tg-msg .line { display: block; overflow-wrap: anywhere; }
+  .tg-msg .t { display: block; text-align: left; font-size: .7rem; color: #7a8a92; margin-top: 2px; }
+
+  .sheet { background: #fff; }
+  .sheet-bar { border-radius: 14px 14px 0 0; display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #e3e6e8; background: #f8faf9; }
+  .sheet-ico { width: 22px; height: 26px; border-radius: 3px; background: #1e8e4e; position: relative; flex: none; }
+  .sheet-ico::after { content: ""; position: absolute; inset: 8px 5px 6px; border: 1.5px solid #fff; border-radius: 1px; }
+  .sheet-title { font-size: .88rem; font-weight: 600; }
+  .sheet-tab { margin-inline-start: auto; font-size: .75rem; color: #1e8e4e; font-family: "IBM Plex Mono", monospace;
+    border-bottom: 2px solid #1e8e4e; padding: 0 4px; }
+  .sheet-scroll { overflow-x: auto; direction: ltr; }
+  .sheet table { border-collapse: collapse; font-size: .78rem; direction: ltr; min-width: 100%; }
+  .sheet th, .sheet td { border: 1px solid #e3e6e8; padding: 6px 9px; white-space: nowrap; text-align: left; vertical-align: top; }
+  .sheet th { background: #f1f3f4; font-family: "IBM Plex Mono", Consolas, monospace; font-weight: 500; color: #3c4043; }
+  .sheet td { font-family: "IBM Plex Mono", Consolas, monospace; }
+  .sheet td.ar { font-family: "Segoe UI", Tahoma, "IBM Plex Sans Arabic", sans-serif; direction: rtl; text-align: right; }
+  .sheet .rn { background: #f1f3f4; color: #80868b; text-align: center; width: 30px; }
+  .pri { background: #ffedd5; color: #9a3412; border-radius: 4px; padding: 0 6px; }
+  .sheet-hint { font-size: .75rem; color: #5f6f78; padding: 6px 14px 9px; border-top: 1px solid #eef0f1; }
+
+  /* ---------- why different ---------- */
+  .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .why .glass-card { padding: 22px 22px 20px; }
+  .why h3 { margin: 0 0 8px; font-size: 1.15rem; line-height: 1.5; letter-spacing: 0; }
+  .why p { margin: 0; color: var(--fg-secondary); font-size: .98rem; }
+  .why .ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 12px;
+    background: rgba(94, 252, 228, .12); border: 1px solid rgba(94, 252, 228, .28); color: var(--fg-mono-accent); }
+  .why .wide { grid-column: span 2; }
+  .why b.warn { color: var(--warn); font-weight: 600; }
+
+  .mobile-intro { display: none; }
+
+  @media (max-width: 1023px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 4px; }
+    .demo { order: -1; }
+    .live-label { display: none; }
+    .demo-head { justify-content: flex-end; }
+    .demo-head a { white-space: nowrap; font-size: .85rem; }
+    .mobile-intro { display: block; font-size: 1.05rem; color: var(--fg-secondary); margin: 0 6px 2px; line-height: 1.6; }
+    .mobile-intro b { color: #fff; }
+    /* svh, not dvh: dvh changes while Safari's toolbar collapses, so the iframe was resized (relayout) during scroll */
+    .chat-bezel { height: 75vh; height: 75svh; min-height: 480px; padding: 6px; border-radius: 18px; }
+    .chat-bezel iframe { border-radius: 13px; }
+    .headline { margin-top: 14px; }
+    .lead { font-size: 1.05rem; }
+    section.block { padding-top: 56px; }
+    .step { grid-template-columns: 1fr; gap: 22px; padding: 20px 16px; }
+    .branch { padding: 4px 8px; }
+    .why { grid-template-columns: 1fr; }
+    .why .wide { grid-column: auto; }
   }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body {
-    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
-    background: var(--chat-bg);
-    color: var(--text);
-    display: flex;
-    justify-content: center;
+  @media (max-width: 767px) {
+    .chat-bezel { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .16);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .40), inset 0 1px 0 var(--bezel-sheen); }
+    .mock { box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
   }
-  .app {
-    width: 100%;
-    max-width: 720px;
-    height: 100vh;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    background: var(--chat-bg);
-    box-shadow: 0 0 12px rgba(0,0,0,.08);
-  }
-  header {
-    background: var(--header);
-    color: var(--header-text);
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 16px;
-    padding-top: max(10px, env(safe-area-inset-top));
-  }
-  .avatar {
-    width: 40px; height: 40px; border-radius: 50%;
-    background: #ffffff; color: var(--header);
-    display: grid; place-items: center;
-    font-weight: 700; font-size: 16px; flex: none;
-  }
-  .title { font-size: 17px; font-weight: 600; line-height: 1.2; }
-  .subtitle { font-size: 13px; opacity: .85; }
-  #messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .row { display: flex; flex-direction: column; max-width: 80%; }
-  .row.bot { align-self: flex-start; }   /* right side in RTL */
-  .row.user { align-self: flex-end; }    /* left side in RTL */
-  .bubble {
-    padding: 7px 10px 8px;
-    border-radius: 8px;
-    font-size: 15px;
-    line-height: 1.5;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    box-shadow: 0 1px .5px rgba(11,20,26,.13);
-  }
-  .bot .bubble { background: var(--bubble-bot); border-top-right-radius: 0; }
-  .user .bubble { background: var(--bubble-user); border-top-left-radius: 0; }
-  .note { font-size: 12px; color: var(--muted); margin-top: 3px; padding: 0 4px; }
-  .debug {
-    display: none;
-    direction: ltr; text-align: left;
-    font-family: Consolas, "Courier New", monospace;
-    font-size: 11px; color: var(--muted);
-    margin-top: 3px; padding: 0 4px;
-    overflow-wrap: anywhere;
-  }
-  body.show-debug .debug { display: block; }
-  .debug-toggle {
-    margin-inline-start: auto;
-    display: flex; align-items: center; gap: 6px;
-    font-size: 12px; opacity: .85; cursor: pointer;
-    user-select: none;
-  }
-  .debug-toggle input { accent-color: #25d366; cursor: pointer; }
-  .typing .bubble { color: var(--muted); font-style: italic; }
-  .error .bubble { background: #fde8e8; }
-  .day {
-    align-self: center;
-    background: #ffffff; color: var(--muted);
-    font-size: 12.5px; padding: 5px 12px; border-radius: 8px;
-    box-shadow: 0 1px .5px rgba(11,20,26,.13);
-    margin-bottom: 6px; text-align: center;
-  }
-  .demo-note {
-    align-self: center; max-width: 92%;
-    background: #fff5c4; color: #54470b;
-    font-size: 12.5px; padding: 6px 12px; border-radius: 8px;
-    text-align: center; margin-bottom: 6px;
-  }
-  .bar {
-    background: var(--bar-bg);
-    padding: 8px 12px;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-  form { display: flex; gap: 8px; align-items: center; }
-  #input {
-    flex: 1; min-width: 0;
-    border: none; border-radius: 22px;
-    padding: 11px 16px;
-    font: inherit; font-size: 15px;
-    background: var(--input-bg); color: var(--text);
-    outline: none;
-  }
-  #send {
-    width: 44px; height: 44px; flex: none;
-    border: none; border-radius: 50%;
-    background: var(--send); color: #ffffff;
-    font-size: 18px; cursor: pointer;
-    display: grid; place-items: center;
-  }
-  #send:disabled { opacity: .5; cursor: default; }
-  #send svg { transform: scaleX(-1); } /* arrow points left in RTL */
-  .examples {
-    display: flex; flex-wrap: wrap; gap: 6px;
-    margin-top: 8px;
-  }
-  .examples button {
-    border: 1px solid var(--chip-border);
-    background: var(--chip-bg); color: var(--text);
-    border-radius: 16px;
-    padding: 6px 12px;
-    font: inherit; font-size: 13px;
-    cursor: pointer;
-  }
-  .examples button:disabled { opacity: .5; cursor: default; }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --header: #202c33;
-      --header-text: #e9edef;
-      --chat-bg: #0b141a;
-      --bubble-bot: #202c33;
-      --bubble-user: #005c4b;
-      --text: #e9edef;
-      --muted: #8696a0;
-      --bar-bg: #202c33;
-      --input-bg: #2a3942;
-      --chip-bg: #2a3942;
-      --chip-border: #3b4a54;
-    }
-    .avatar { background: #00a884; color: #ffffff; }
-    .day { background: #182229; }
-    .error .bubble { background: #5c2b2b; }
-    .demo-note { background: #3d3612; color: #f1e3a0; }
+  @media (min-width: 1024px) and (max-width: 1200px) {
+    .why { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .why .wide { grid-column: span 2; }
   }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="avatar">١٣</div>
-    <div>
-      <div class="title">ميدان ١٣</div>
-      <div class="subtitle">خدمة العملاء · بيرد عليك بوت</div>
-    </div>
-    <label class="debug-toggle" title="Show model, latency and reason under each reply">
-      <input type="checkbox" id="debugToggle"> debug
-    </label>
+<div class="mesh-layer" aria-hidden="true"><div class="blob-1"></div><div class="blob-2"></div><div class="blob-3"></div><div class="blob-4"></div></div>
+<div class="grain-layer" aria-hidden="true"></div>
+
+<div class="page">
+<div class="container">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo">١٣</span> ميدان ١٣</a>
+    <nav aria-label="روابط">
+      <a href="#how" class="hide-sm">كيف يعمل</a>
+      <a href="#why" class="hide-sm">ما الذي يميّزه</a>
+      <a href="/stats">الأرقام</a>
+      <a href="https://github.com/zeyadabdelwahab17/shop-reply-bot" rel="noopener"><span class="ltr">GitHub</span></a>
+    </nav>
   </header>
 
-  <main id="messages" aria-live="polite">
-    <div class="day">محل وهمي للتجربة. اسأل عن الأسعار، المقاسات، الشحن أو الاسترجاع.</div>
-    <div class="demo-note" role="note">⚠️ ده ديمو: متكتبش رقم موبايلك الحقيقي ولا أي بيانات شخصية.
-      لو البوت طلب رقم، اكتب <bdi dir="ltr">01000000000</bdi></div>
-    <div class="row bot"><div class="bubble">أهلًا بيك في ميدان ١٣ 👋 تحب تسأل عن إيه؟</div></div>
+  <main>
+    <div class="hero">
+      <!-- RTL grid: first child = right column (copy), second = left column (live chat) -->
+      <div class="hero-copy">
+        <span class="glass-pill"><span class="dot" aria-hidden="true"></span>مساعد خدمة عملاء ذكي للمتاجر الإلكترونية</span>
+        <span class="sub-pill">النسخة التجريبية تعمل على الويب · قابل للربط بواتساب وإنستجرام</span>
+        <h1 class="headline">عميلك يسأل الساعة ٢ ليلًا؟ <span class="accent">البوت يرد، وإذا احتاج الأمر إلى إنسان يُبلغك فورًا.</span></h1>
+        <p class="lead">يرد بالعامية المصرية على أسئلة الأسعار والمقاسات والمخزون والشحن والاسترجاع، من بيانات المحل فقط.
+          وإذا احتاج السؤال إلى أحد من فريقك، يأخذ رقم العميل ويفتح تذكرة ويرسل لك إشعارًا.
+          «ميدان&nbsp;١٣» محل تجريبي.</p>
+
+        <div class="stats" id="stats">
+          <div class="glass-card stat">
+            <span class="metric-num" dir="ltr" id="stat-main">96.8%</span>
+            <div class="label">دقة على <span dir="ltr">٣١</span> سؤالًا اختباريًا، مكرّرة <span dir="ltr">٣</span> مرات</div>
+          </div>
+          <div class="glass-card stat">
+            <span class="metric-num" dir="ltr" id="stat-holdout">93.3%</span>
+            <div class="label">على <span dir="ltr">١٥</span> سؤالًا لم يرها البوت من قبل</div>
+          </div>
+          <div class="glass-card stat">
+            <span class="metric-num" dir="ltr">175</span>
+            <div class="label">اختبار آلي</div>
+          </div>
+        </div>
+        <p class="stats-src">أرقام مقيسة على النموذج المستخدم فعليًا، لا وعود. التفاصيل في <a href="/stats">صفحة الأرقام</a>.</p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#how">كيف يعمل</a>
+          <a class="btn btn-ghost" href="/chat">افتح المحادثة بملء الشاشة</a>
+        </div>
+      </div>
+
+      <div class="demo">
+        <p class="mobile-intro"><b>جرّب البوت الحقيقي:</b> اسأل عن سعر أو مقاس أو شحن 👇</p>
+        <div class="demo-head">
+          <span class="live-label"><span class="live-dot" aria-hidden="true"></span>البوت الحقيقي، يعمل الآن</span>
+          <a href="/chat">افتح بملء الشاشة ↗</a>
+        </div>
+        <div class="chat-bezel">
+          <iframe src="/chat?embed=1" loading="lazy" title="محادثة ميدان ١٣ التجريبية"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= how it works ================= -->
+    <section class="block" id="how" aria-labelledby="how-title">
+      <h2 class="section-title" id="how-title">كيف يعمل</h2>
+      <p class="section-lead">من سؤال العميل حتى يصل الخبر إلى صاحب المحل. كل خطوة هنا تعمل فعلًا في النسخة التجريبية، والبيانات في الأمثلة تجريبية.</p>
+
+      <ol class="flow">
+        <li class="glass-card step">
+          <div class="step-text">
+            <span class="step-num" dir="ltr">1</span>
+            <div>
+              <h3>العميل يسأل، والبوت يرد من بيانات المحل</h3>
+              <p>الأسعار والمقاسات والمخزون والشحن تأتي من ملف المحل فقط. إذا نفد منتج يقول إنه نفد، وإذا لم تكن المعلومة موجودة لا يختلقها.</p>
+            </div>
+          </div>
+          <div class="mock mock-chat" aria-label="مثال لمحادثة">
+            <span class="example">مثال</span>
+            <div class="b user">الهودي التقيل بكام؟ وفيه مقاسات إيه؟<span class="t" dir="ltr">02:14</span></div>
+            <div class="b bot">الهودي التقيل بـ <bdi class="n">1250</bdi> جنيه، ومتوفر مقاسات من <bdi class="n">S</bdi> لحد <bdi class="n">XXL</bdi>، بالأسود والرمادي والنبيتي.<span class="t" dir="ltr">02:14</span></div>
+          </div>
+        </li>
+
+        <li class="branch" aria-hidden="true">يحتاج إلى إنسان؟</li>
+
+        <li class="glass-card step">
+          <div class="step-text">
+            <span class="step-num" dir="ltr">2</span>
+            <div>
+              <h3>يأخذ رقم العميل</h3>
+              <p>طلب جملة أو شكوى أو خصم أو طلب خاص، أو سؤال غير موجود في بيانات المحل: يحوّل البوت المحادثة ويطلب رقم الموبايل. يتحقق الكود من الرقم (١١ رقمًا، يبدأ بـ <bdi class="n">010</bdi> / <bdi class="n">011</bdi> / <bdi class="n">012</bdi> / <bdi class="n">015</bdi>)، ولا يُرسَل الرقم إلى أي نموذج ذكاء اصطناعي.</p>
+            </div>
+          </div>
+          <div class="mock mock-chat" aria-label="مثال لطلب رقم الموبايل">
+            <span class="example">مثال</span>
+            <div class="b user">عايز آخد ٥٠ هودي جملة، سعر الجملة كام؟<span class="t" dir="ltr">02:15</span></div>
+            <div class="b bot">هحوّلك لحد من المحل وهيرد عليك في أقرب وقت خلال مواعيد العمل
+عشان حد من المحل يقدر يكلّمك ويخلّص طلبك، ابعتلي رقم موبايلك…<span class="t" dir="ltr">02:15</span></div>
+            <div class="b user"><bdi class="n">01000000000</bdi><span class="t" dir="ltr">02:15</span></div>
+            <div class="b bot">تمام ✅ سجّلنا طلبك برقم <bdi class="n">T-261210-A3F9C1</bdi>، وحد من المحل هيكلّمك على الرقم ده خلال مواعيد العمل.<span class="t" dir="ltr">02:15</span></div>
+          </div>
+        </li>
+
+        <li class="glass-card step">
+          <div class="step-text">
+            <span class="step-num" dir="ltr">3</span>
+            <div>
+              <h3>تذكرة في جوجل شيت</h3>
+              <p>صف واحد لكل تذكرة: ملخص في سطر، والنوع والأولوية، والمحادثة كاملة. الجدول خاص بصاحب المحل، ورقم الموبايل لا يُسجَّل في أي مكان آخر.</p>
+            </div>
+          </div>
+          <div class="mock sheet" aria-label="مثال لصف تذكرة في الجدول">
+            <span class="example">مثال</span>
+            <div class="sheet-bar"><span class="sheet-ico" aria-hidden="true"></span><span class="sheet-title">تذاكر ميدان ١٣</span><span class="sheet-tab">Tickets</span></div>
+            <div class="sheet-scroll" tabindex="0" aria-label="جدول، اسحب أفقيًا">
+              <table>
+                <thead><tr><th class="rn"></th><th>ticket_id</th><th>timestamp</th><th>channel</th><th>session</th><th>phone</th><th>category</th><th>priority</th><th>summary</th><th>conversation</th><th>status</th><th>first_contact_time</th></tr></thead>
+                <tbody><tr><td class="rn">2</td><td>T-261210-A3F9C1</td><td>2026-12-10 02:15:08</td><td>web</td><td>3f9a…c21e</td><td>01000000000</td><td>wholesale</td><td><span class="pri">medium</span></td>
+                  <td class="ar">عميل عايز ٥٠ هودي جملة وبيسأل عن سعر الجملة</td><td class="ar">عميل: عايز آخد ٥٠ هودي جملة…</td><td>new</td><td></td></tr></tbody>
+              </table>
+            </div>
+            <div class="sheet-hint">يغيّر صاحب المحل <bdi class="n">status</bdi> ويملأ <bdi class="n">first_contact_time</bdi> عند التواصل مع العميل.</div>
+          </div>
+        </li>
+
+        <li class="glass-card step">
+          <div class="step-text">
+            <span class="step-num" dir="ltr">4</span>
+            <div>
+              <h3>إشعار فوري على تيليجرام</h3>
+              <p>للتذاكر المهمة (الشكوى = <bdi class="n">high</bdi>، الجملة = <bdi class="n">medium</bdi>) يصل إشعار إلى صاحب المحل في اللحظة نفسها. وإذا تعطّل الجدول، يصل الإشعار ومعه المحادثة.</p>
+            </div>
+          </div>
+          <div class="mock tg" aria-label="مثال لإشعار تيليجرام">
+            <span class="example">مثال</span>
+            <div class="tg-head"><span class="tg-ava">١٣</span><div><div class="tg-name">تذاكر ميدان ١٣</div><div class="tg-sub">bot</div></div><span class="tg-app">Telegram</span></div>
+            <div class="tg-body">
+              <div class="tg-msg">
+                <span class="line">🟠 تذكرة جديدة <bdi class="n">T-261210-A3F9C1</bdi> (ديمو)</span>
+                <span class="line">الأولوية: <bdi class="n">medium</bdi> | النوع: <bdi class="n">wholesale</bdi></span>
+                <span class="line">الملخص: عميل عايز ٥٠ هودي جملة وبيسأل عن سعر الجملة</span>
+                <span class="line">الموبايل: <bdi class="n">01000000000</bdi></span>
+                <span class="t" dir="ltr">02:15</span>
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <li class="glass-card step">
+          <div class="step-text">
+            <span class="step-num" dir="ltr">5</span>
+            <div>
+              <h3>تقرير يومي الساعة ٩ صباحًا</h3>
+              <p>رسالة واحدة على تيليجرام: تذاكر الأمس، والتذاكر التي لم يُرَد عليها بعد، وأقدم تذكرة في الانتظار. وتُحذف من الجدول الصفوف الأقدم من ٧ أيام.</p>
+            </div>
+          </div>
+          <div class="mock tg" aria-label="مثال للتقرير اليومي">
+            <span class="example">مثال</span>
+            <div class="tg-head"><span class="tg-ava">١٣</span><div><div class="tg-name">تذاكر ميدان ١٣</div><div class="tg-sub">bot</div></div><span class="tg-app">Telegram</span></div>
+            <div class="tg-body">
+              <div class="tg-msg">
+                <span class="line">📋 تقرير تذاكر ميدان ١٣ (ديمو) — <bdi class="n">2026-12-11</bdi></span>
+                <span class="line">امبارح (<bdi class="n">2026-12-10</bdi>): <bdi class="n">3</bdi> تذكرة جديدة (<bdi class="n">high 1 · medium 1 · low 1</bdi>)</span>
+                <span class="line">لسه حالتها <bdi class="n">new</bdi>: <bdi class="n">1</bdi> (<bdi class="n">medium 1</bdi>)</span>
+                <span class="line">أقدم تذكرة مستنية: <bdi class="n">T-261210-A3F9C1</bdi> (<bdi class="n">medium</bdi>، من <bdi class="n">30</bdi> ساعة)</span>
+                <span class="line">تذاكر بسبب عطل في السيستم امبارح: <bdi class="n">0</bdi></span>
+                <span class="line">اتمسح <bdi class="n">2</bdi> صف أقدم من <bdi class="n">7</bdi> أيام.</span>
+                <span class="t" dir="ltr">09:00</span>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= why different ================= -->
+    <section class="block" id="why" aria-labelledby="why-title">
+      <h2 class="section-title" id="why-title">ما الذي يميّزه</h2>
+      <p class="section-lead">بوت صغير يركّز على مشكلة واحدة، لكنه معمول ليتحمّل العمل الحقيقي.</p>
+      <div class="why">
+        <div class="glass-card">
+          <div class="ico" aria-hidden="true">✓</div>
+          <h3>لا يختلق الأسعار</h3>
+          <p>يرد من ملف المحل فقط. إذا لم يكن السعر أو المقاس أو السياسة في الملف، يحوّل المحادثة إلى فريق المحل بدل أن يخمّن.</p>
+        </div>
+        <div class="glass-card">
+          <div class="ico" aria-hidden="true">⇄</div>
+          <h3>يعرف متى يترك المحادثة لإنسان</h3>
+          <p>طلبات الجملة والشكاوى والخصومات والطلبات الخاصة تصل إلى صاحب المحل مع رقم العميل وملخص المحادثة.</p>
+        </div>
+        <div class="glass-card">
+          <div class="ico" aria-hidden="true">↻</div>
+          <h3>لا تضيع التذكرة إذا تعطّل شيء</h3>
+          <p>إذا تعطّل جوجل شيت أو تيليجرام، تنتظر التذكرة حتى <bdi class="n">48</bdi> ساعة ويُعاد إرسالها تلقائيًا، دون تكرار الصفوف.</p>
+        </div>
+        <div class="glass-card">
+          <div class="ico" aria-hidden="true">⚡</div>
+          <h3>لا يتوقف إذا تعطّل النموذج</h3>
+          <p>إذا تعطّل نموذج، ينتقل الطلب إلى النموذج التالي (<span class="ltr">Groq</span> ثم <span class="ltr">Gemini</span>). وإذا تعطّلت كلها، يصل رد ثابت بلا ذكاء اصطناعي وتُفتح تذكرة لصاحب المحل.</p>
+        </div>
+        <div class="glass-card wide">
+          <div class="ico" aria-hidden="true">%</div>
+          <h3>مُقاس بالأرقام</h3>
+          <p>اختبار على <bdi class="n">31</bdi> سؤالًا، <bdi class="n">3</bdi> مرات، وعلى <bdi class="n">15</bdi> سؤالًا جديدًا لم يرها البوت من قبل (<span class="ltr">holdout</span>).
+            التصحيح يتم بالكود، لا بنموذج يحكم على نفسه. وبسبب هذه الأرقام <b class="warn">رفضنا نسخة جديدة من التعليمات</b> (<span class="ltr">v3</span>) لأنها قالت عن تيشيرت نافد إنه متوفر.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div class="bar">
-    <form id="form" autocomplete="off">
-      <input id="input" type="text" maxlength="1000" placeholder="اكتب رسالة" aria-label="اكتب رسالة">
-      <button id="send" type="submit" aria-label="إرسال">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z"/>
-        </svg>
-      </button>
-    </form>
-    <div class="examples" id="examples">
-      <button type="button">الهودي بكام؟</button>
-      <button type="button">طولي 178 ووزني 80 ألبس مقاس إيه في الهودي؟</button>
-      <button type="button">الشحن لإسكندرية بكام وبياخد قد إيه؟</button>
-      <button type="button">عايز آخد 50 قطعة جملة، سعر الجملة كام؟</button>
+  <footer class="footer">
+    <div class="footer-row">
+      <ul class="chips" aria-label="التقنيات">
+        <li class="chip">Python · FastAPI</li>
+        <li class="chip">Groq · Gemini</li>
+        <li class="chip">Upstash</li>
+        <li class="chip">Langfuse · MLflow</li>
+        <li class="chip">Google Sheets · Telegram</li>
+        <li class="chip">Vercel</li>
+      </ul>
+      <div class="footer-links">
+        <a href="https://github.com/zeyadabdelwahab17/shop-reply-bot" rel="noopener"><span class="ltr">GitHub</span></a>
+        <a href="/stats">الأرقام</a>
+        <a href="/chat">المحادثة</a>
+      </div>
     </div>
-  </div>
+    <p class="fine">«ميدان ١٣» محل تجريبي، وكل البيانات والأرقام في الأمثلة تجريبية. لا تكتب بيانات حقيقية في النسخة التجريبية.</p>
+  </footer>
+</div>
 </div>
 
 <script>
-  const HISTORY_LIMIT = 12;  // the server sends only the last 6 to the model; a ticket keeps up to 12
-  // Random id for this visit only (not stored): lets the server remember "waiting for a phone number".
-  function randomId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    const b = new Uint8Array(16);
-    crypto.getRandomValues(b);
-    return Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
-  }
-  const SESSION_ID = randomId();
-  const messages = document.getElementById("messages");
-  const form = document.getElementById("form");
-  const input = document.getElementById("input");
-  const sendBtn = document.getElementById("send");
-  const exampleBtns = document.querySelectorAll("#examples button");
-  const history = []; // [{role: "user"|"bot", text}]
-  let busy = false;
-
-  function addBubble(role, text, extraClass, note) {
-    const row = document.createElement("div");
-    row.className = "row " + role + (extraClass ? " " + extraClass : "");
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-    bubble.textContent = text;
-    row.appendChild(bubble);
-    if (note) {
-      const n = document.createElement("div");
-      n.className = "note";
-      n.textContent = note;
-      row.appendChild(n);
-    }
-    messages.appendChild(row);
-    messages.scrollTop = messages.scrollHeight;
-    return row;
-  }
-
-  function addDebug(row, data) {
-    const d = data.debug || {};
-    const line = document.createElement("div");
-    line.className = "debug";
-    line.textContent =
-      "model: " + (d.model_used ? (d.provider + ":" + d.model_used) : "none") + (d.fallback_used ? " (fallback)" : "") +
-      " · " + (d.latency_ms ?? "?") + " ms" +
-      " · handoff: " + data.handoff +
-      " · reason: " + (data.reason || "-");
-    row.appendChild(line);
-  }
-
-  // Debug toggle: off by default, remembered in this browser only.
-  const debugToggle = document.getElementById("debugToggle");
-  function applyDebug(on) {
-    document.body.classList.toggle("show-debug", on);
-    debugToggle.checked = on;
-  }
-  try { applyDebug(localStorage.getItem("debug") === "1"); } catch (e) { applyDebug(false); }
-  debugToggle.addEventListener("change", () => {
-    applyDebug(debugToggle.checked);
-    try { localStorage.setItem("debug", debugToggle.checked ? "1" : "0"); } catch (e) {}
-  });
-
-  function setBusy(value) {
-    busy = value;
-    sendBtn.disabled = value;
-    exampleBtns.forEach(b => b.disabled = value);
-  }
-
-  async function send(text) {
-    text = text.trim();
-    if (!text || busy) return;
-    const previous = history.slice(-HISTORY_LIMIT);
-    addBubble("user", text);
-    history.push({ role: "user", text });
-    input.value = "";
-    setBusy(true);
-    const typing = addBubble("bot", "بيكتب…", "typing");
-    try {
-      const res = await fetch("/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, history: previous, session_id: SESSION_ID }),
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      typing.remove();
-      const note = data.ticket_id ? "رقم الطلب: " + data.ticket_id : (data.handoff ? "تم تحويل المحادثة لموظف" : "");
-      const row = addBubble("bot", data.reply, "", note);
-      addDebug(row, data);
-      history.push({ role: "bot", text: data.reply });
-    } catch (err) {
-      typing.remove();
-      addBubble("bot", "حصلت مشكلة في الاتصال، جرّب تبعت تاني.", "error");
-    } finally {
-      setBusy(false);
-      input.focus();
-    }
-  }
-
-  form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
-  exampleBtns.forEach(b => b.addEventListener("click", () => send(b.textContent)));
+  // Keep the eval numbers in sync with the committed results (same source as /stats). Static values are the fallback.
+  fetch("/stats.json").then(r => r.json()).then(({ eval: ev }) => {
+    if (ev && ev.main) document.getElementById("stat-main").textContent = ev.main.mean + "%";
+    if (ev && ev.holdout) document.getElementById("stat-holdout").textContent = ev.holdout.accuracy + "%";
+  }).catch(() => {});
 </script>
 </body>
 </html>

@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 from app import bot, monitoring, store, tickets
@@ -211,7 +212,17 @@ def health():
 
 @app.get("/")
 def index():
+    """Landing page; the live chat is /chat shown in an iframe (embed mode), so there is one chat page."""
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/chat")
+def chat_page():
+    """Full-screen chat page (POST /chat is the API). `?embed=1` = no outer frame, used by the landing page."""
+    return FileResponse(STATIC_DIR / "chat.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 # ---------- public stats ----------

@@ -1,0 +1,149 @@
+/* Dark stage shared by "/" and "/stats" (skill: midan13-modern-saas-ui, Emerald-Aqua). The chat itself is chat.html. */
+:root {
+  --bg-void: #020807;
+  --glass-bg: rgba(4, 12, 11, 0.78);
+  --glass-bg-strong: rgba(4, 12, 11, 0.86);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-sheen: rgba(255, 255, 255, 0.14);
+  --fg-primary: #ffffff;
+  --fg-secondary: rgba(244, 248, 250, 0.88);
+  --fg-muted: #d8e6e3;
+  --fg-mono-accent: #5efce4;
+  --fg-mono-soft: #99f6e4;
+  --grad-accent: linear-gradient(90deg, #67ffe6 0%, #34ebc9 52%, #e6fffb 100%);
+  --bezel-bg: rgba(255, 255, 255, 0.13);
+  --bezel-border: rgba(255, 255, 255, 0.30);
+  --bezel-sheen: rgba(255, 255, 255, 0.38);
+  --warn: #fdba74;
+}
+* { box-sizing: border-box; }
+html { overflow-x: clip; }
+html, body { margin: 0; }
+body {
+  font-family: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  background: var(--bg-void);
+  color: var(--fg-primary);
+  line-height: 1.7;
+  letter-spacing: 0;            /* never negative tracking on Arabic */
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--fg-mono-soft); }
+.mono, .metric-num, .ltr {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.metric-num { display: inline-block; }
+
+/* ---------- aurora mesh + grain ---------- */
+.mesh-layer { position: fixed; inset: -120px; pointer-events: none; z-index: 0; background: var(--bg-void); overflow: hidden; }
+.mesh-layer div { position: absolute; }
+.mesh-layer .blob-1 { width: 72vw; height: 76vh; left: -10vw; top: -14vh; transform: rotate(-16deg); opacity: .88; filter: blur(125px);
+  background: radial-gradient(ellipse at center, #46f7da 0%, #10b99c 40%, rgba(6, 78, 63, 0) 74%); }
+.mesh-layer .blob-2 { width: 55vw; height: 60vh; left: 4vw; bottom: -18vh; transform: rotate(-12deg); opacity: .72; filter: blur(130px);
+  background: radial-gradient(ellipse at center, #2ae8c6 0%, #0a7460 48%, rgba(2, 16, 13, 0) 78%); }
+.mesh-layer .blob-3 { width: 64vw; height: 92vh; right: -6vw; top: 4vh; opacity: .96; filter: blur(85px);
+  background: radial-gradient(ellipse at center, #020a09 0%, #030e0c 58%, transparent 86%); }
+.mesh-layer .blob-4 { width: 38vw; height: 40vh; right: -10vw; bottom: -18vh; opacity: .56; filter: blur(120px);
+  background: radial-gradient(ellipse at center, #18c4a6 0%, #08594a 50%, transparent 76%); }
+.grain-layer { position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: .11; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.page { position: relative; z-index: 1; }
+
+/* ---------- glass ---------- */
+.glass-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35), inset 0 1px 0 var(--glass-sheen);
+}
+.glass-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border-radius: 999px;
+  background: var(--glass-bg); border: 1px solid rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  box-shadow: inset 0 1px 0 var(--glass-sheen);
+  font-size: .95rem; font-weight: 500; line-height: 1.5;
+}
+.glass-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-mono-accent); flex: none; }
+
+/* ---------- top bar ---------- */
+.container { max-width: 1360px; margin: 0 auto; padding: 0 48px; }
+.topbar { display: flex; align-items: center; gap: 24px; padding: 22px 0; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--fg-primary); text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+.brand .logo { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #0a6b58;
+  display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.topbar nav { margin-inline-start: auto; display: flex; gap: 22px; align-items: center; }
+.topbar nav a { color: var(--fg-secondary); text-decoration: none; font-size: .95rem; }
+.topbar nav a:hover { color: #fff; }
+
+/* ---------- headings ---------- */
+.headline { font-size: clamp(2rem, 3.6vw, 3.6rem); font-weight: 700; line-height: 1.4; letter-spacing: 0; margin: 22px 0 18px; }
+.accent { background: var(--grad-accent); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent; padding-bottom: 6px; }
+.lead { font-size: 1.15rem; color: var(--fg-secondary); max-width: 40em; margin: 0; line-height: 1.85; }
+.section-title { font-size: clamp(1.6rem, 2.6vw, 2.3rem); font-weight: 700; line-height: 1.4; letter-spacing: 0; margin: 0 0 10px; }
+.section-lead { color: var(--fg-secondary); margin: 0 0 36px; font-size: 1.05rem; max-width: 46em; }
+.eyebrow { font-family: "IBM Plex Mono", Consolas, monospace; color: var(--fg-mono-accent); font-size: .85rem;
+  direction: ltr; unicode-bidi: isolate; display: inline-block; margin-bottom: 8px; }
+
+/* ---------- stat cards ---------- */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 30px; }
+.stat { padding: 18px 18px 16px; }
+.stat .metric-num { font-size: 2.1rem; font-weight: 600; color: var(--fg-mono-accent); line-height: 1.2; }
+.stat .label { color: var(--fg-muted); font-size: .95rem; margin-top: 6px; line-height: 1.6; }
+
+/* ---------- footer ---------- */
+.footer { padding: 40px 0 48px; border-top: 1px solid rgba(255, 255, 255, .08); margin-top: 80px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.chip { font-family: "IBM Plex Mono", Consolas, monospace; direction: ltr; unicode-bidi: isolate; font-size: .85rem;
+  color: var(--fg-mono-soft); padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(94, 252, 228, .28);
+  background: rgba(4, 12, 11, .6); }
+.footer-row { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; justify-content: space-between; }
+.footer-links { display: flex; gap: 22px; }
+.footer-links a { color: var(--fg-secondary); }
+.fine { color: var(--fg-muted); font-size: .88rem; margin-top: 18px; opacity: .85; }
+
+@media (max-width: 1023px) {
+  .container { padding: 0 18px; }
+  .topbar { padding: 14px 0; gap: 12px; }
+  .topbar nav { gap: 14px; }
+  .topbar nav .hide-sm { display: none; }
+  .stats { gap: 10px; }
+  .stat { padding: 14px 12px; }
+  .stat .metric-num { font-size: 1.55rem; }
+  .stat .label { font-size: .85rem; }
+}
+/* Phones: scrolling cost. The desktop aurora is 4 viewport-sized layers with filter: blur(85-130px) in a
+   position:fixed layer, plus a fixed full-screen grain with mix-blend-mode above ALL content and
+   backdrop-filter on every card: each scroll frame re-composites and re-blends the whole screen, which
+   iOS Safari can't keep up with (lag, and unpainted dark areas). Under 768px: the same glow painted ONCE
+   as plain radial gradients on the body (scrolls with the page, no filter, no blend, nothing fixed),
+   solid smoked cards instead of backdrop blur, lighter shadows. */
+@media (max-width: 767px) {
+  .mesh-layer, .grain-layer { display: none; }
+  body {
+    background-color: var(--bg-void);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"),
+      radial-gradient(120% 60% at 0% 0%, rgba(70, 247, 218, .55) 0%, rgba(16, 185, 156, .32) 35%, rgba(6, 78, 63, 0) 70%),
+      radial-gradient(90% 45% at 10% 70%, rgba(42, 232, 198, .22) 0%, rgba(10, 116, 96, .12) 45%, rgba(2, 16, 13, 0) 75%),
+      radial-gradient(80% 40% at 100% 100%, rgba(24, 196, 166, .18) 0%, rgba(8, 89, 74, 0) 70%);
+    background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+    background-attachment: scroll;
+  }
+  .glass-card, .glass-pill {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: var(--glass-bg-strong);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 var(--glass-sheen);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (max-width: 420px) {
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stats .stat:last-child { grid-column: span 2; }
+}

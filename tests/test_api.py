@@ -87,10 +87,20 @@ def test_health():
     assert r.json() == {"status": "ok"}
 
 
-def test_index_serves_chat_page():
+def test_index_serves_landing_with_embedded_chat():
     r = client.get("/")
     assert r.status_code == 200
-    assert "ميدان ١٣" in r.text
+    assert "ميدان ١٣" in r.text and 'src="/chat?embed=1"' in r.text
+    assert client.get("/static/site.css").status_code == 200
+
+
+def test_chat_page_is_served():
+    r = client.get("/chat")
+    assert r.status_code == 200
+    assert 'id="form"' in r.text and "embed" in r.text
+    assert ".embed .debug-toggle" in r.text   # no debug checkbox inside the landing page
+    for path in ("/", "/chat", "/stats"):     # iOS must not turn the demo number into a phone link
+        assert 'name="format-detection" content="telephone=no"' in client.get(path).text
 
 
 def test_chat_returns_all_fields(monkeypatch, isolated):

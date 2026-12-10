@@ -3,115 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <title>ميدان ١٣ | دقة البوت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/site.css">
 <style>
-  :root {
-    --header: #008069; --header-text: #ffffff; --chat-bg: #efeae2; --card: #ffffff;
-    --text: #111b21; --muted: #667781; --good: #008069; --warn: #b54708; --line: #e9edef;
+  main { max-width: 980px; padding-bottom: 8px; }
+  .headline { font-size: clamp(1.9rem, 3vw, 2.8rem); margin: 18px 0 8px; }
+  .card { padding: 24px 26px; margin-top: 18px; }
+  .card h2 { font-size: 1.25rem; margin: 0 0 16px; line-height: 1.5; letter-spacing: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; padding: 14px 16px; background: rgba(2, 8, 7, .45); }
+  .tile .label { font-size: .92rem; color: var(--fg-muted); line-height: 1.6; }
+  .tile .value { font-family: "IBM Plex Mono", Consolas, monospace; direction: ltr; unicode-bidi: isolate; display: inline-block;
+    font-size: 1.9rem; font-weight: 600; color: var(--fg-mono-accent); margin-top: 4px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: .85rem; color: var(--fg-muted); margin-top: 4px; opacity: .9; line-height: 1.6; }
+  .meta { font-size: .9rem; color: var(--fg-muted); margin-top: 14px; line-height: 1.8; }
+  .note { font-size: .9rem; color: var(--fg-muted); margin-top: 12px; line-height: 1.8; opacity: .9; }
+  .story { font-size: 1.02rem; color: var(--fg-secondary); line-height: 1.9; }
+  .story b { color: var(--warn); font-weight: 600; }
+  .ltr { direction: ltr; unicode-bidi: isolate; }
+  @media (max-width: 1023px) {
+    .card { padding: 18px 16px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { padding: 12px; }
+    .tile .value { font-size: 1.45rem; }
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; }
-  body {
-    font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
-    background: var(--chat-bg); color: var(--text);
-    display: flex; justify-content: center;
-  }
-  .app { width: 100%; max-width: 720px; min-height: 100vh; background: var(--chat-bg);
-         box-shadow: 0 0 12px rgba(0,0,0,.08); }
-  header { background: var(--header); color: var(--header-text); display: flex; align-items: center;
-           gap: 12px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); }
-  .avatar { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--header);
-            display: grid; place-items: center; font-weight: 700; font-size: 16px; flex: none; }
-  .title { font-size: 17px; font-weight: 600; line-height: 1.2; }
-  .subtitle { font-size: 13px; opacity: .85; }
-  header a { margin-inline-start: auto; color: #fff; font-size: 13px; opacity: .9; }
-  main { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .card { background: var(--card); border-radius: 8px; padding: 14px 16px;
-          box-shadow: 0 1px .5px rgba(11,20,26,.13); }
-  h2 { font-size: 15px; margin: 0 0 10px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-  .tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  .tile .label { font-size: 12.5px; color: var(--muted); }
-  .tile .value { font-size: 24px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .meta { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
-  .story { font-size: 14px; line-height: 1.7; }
-  .story b { color: var(--warn); }
-  .ltr { direction: ltr; unicode-bidi: embed; }
-  .note { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="avatar">١٣</div>
-    <div>
-      <div class="title">ميدان ١٣ — دقة البوت</div>
-      <div class="subtitle">أرقام متقاسة، مش وعود</div>
-    </div>
-    <a href="/">جرّب البوت ←</a>
+<div class="mesh-layer" aria-hidden="true"><div class="blob-1"></div><div class="blob-2"></div><div class="blob-3"></div><div class="blob-4"></div></div>
+<div class="grain-layer" aria-hidden="true"></div>
+
+<div class="page">
+<div class="container">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="logo">١٣</span> ميدان ١٣</a>
+    <nav aria-label="روابط">
+      <a href="/" class="hide-sm">الرئيسية</a>
+      <a href="/chat">جرّب البوت ←</a>
+    </nav>
   </header>
-  <main>
-    <section class="card">
-      <h2>آخر تقييم (eval)</h2>
+
+  <main class="container" style="padding: 0;">
+    <span class="glass-pill"><span class="dot" aria-hidden="true"></span>أرقام مقيسة، لا وعود</span>
+    <h1 class="headline">دقة البوت</h1>
+
+    <section class="glass-card card">
+      <h2>آخر تقييم (<span class="ltr">eval</span>)</h2>
       <div class="tiles">
         <div class="tile"><div class="label">الدقة على الأسئلة الأساسية</div>
-          <div class="value" id="main-mean">—</div><div class="sub" id="main-sub"></div></div>
-        <div class="tile"><div class="label">الدقة على أسئلة جديدة (holdout)</div>
-          <div class="value" id="holdout">—</div><div class="sub" id="holdout-sub"></div></div>
+          <div class="value" id="main-mean" dir="ltr">—</div><div class="sub" id="main-sub"></div></div>
+        <div class="tile"><div class="label">الدقة على أسئلة جديدة (<span class="ltr">holdout</span>)</div>
+          <div class="value" id="holdout" dir="ltr">—</div><div class="sub" id="holdout-sub"></div></div>
       </div>
       <div class="meta" id="eval-meta"></div>
-      <div class="note">التصحيح أوتوماتيك وثابت (من غير LLM بيحكم): الرد صح بس لو فيه المعلومات الصح، مفيهوش معلومة غلط، والتحويل لحد من المحل في مكانه.
-        أسئلة الـ holdout اتكتبت كعميل حقيقي ومبنعدلش البرومبت عشانها.</div>
+      <div class="note">التصحيح آلي وثابت (بلا نموذج لغوي يحكم): يُعدّ الرد صحيحًا فقط إذا تضمّن المعلومات الصحيحة، وخلا من أي معلومة خاطئة، وجاء التحويل إلى المحل في موضعه.
+        أسئلة الـ holdout كُتبت بأسلوب عميل حقيقي، ولا نعدّل التعليمات من أجلها.</div>
     </section>
 
-    <section class="card story">
-      <h2>ليه v2 مش v3؟</h2>
-      برومبت v3 كان المفروض يحسّن الردود، بس <b>اترفض</b>: قال إن تيشيرت خلصان "أيوه متوفر". اخترنا v2 (100% مقابل 93.5% على 31 سؤال).
+    <section class="glass-card card story">
+      <h2>لماذا <span class="ltr">v2</span> وليس <span class="ltr">v3</span>؟</h2>
+      كان الهدف من التعليمات <span class="ltr">v3</span> تحسين الردود، لكنها <b>رُفضت</b>: قالت عن تيشيرت نافد «أيوه متوفر».
+      اخترنا <span class="ltr">v2</span> (<bdi class="mono">100%</bdi> مقابل <bdi class="mono">93.5%</bdi> على <bdi class="mono">31</bdi> سؤالًا).
     </section>
 
-    <section class="card">
+    <section class="glass-card card">
       <h2>الاستخدام الحي</h2>
       <div class="tiles">
-        <div class="tile"><div class="label">عدد الرسايل</div><div class="value" id="requests">—</div></div>
-        <div class="tile"><div class="label">موديل احتياطي (fallback)</div><div class="value" id="fallback">—</div></div>
-        <div class="tile"><div class="label">اتحولت لحد من المحل</div><div class="value" id="handoff">—</div></div>
-        <div class="tile"><div class="label">متوسط وقت الرد</div><div class="value" id="latency">—</div></div>
-        <div class="tile"><div class="label">وصلت لحد الديمو</div><div class="value" id="limits">—</div></div>
+        <div class="tile"><div class="label">عدد الرسائل</div><div class="value" id="requests" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">نموذج احتياطي (<span class="ltr">fallback</span>)</div><div class="value" id="fallback" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">حُوّلت إلى فريق المحل</div><div class="value" id="handoff" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">متوسط وقت الرد</div><div class="value" id="latency" dir="ltr">—</div></div>
+        <div class="tile"><div class="label">بلغت حد النسخة التجريبية</div><div class="value" id="limits" dir="ltr">—</div></div>
       </div>
       <div class="note" id="live-note"></div>
     </section>
   </main>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <ul class="chips" aria-label="التقنيات">
+        <li class="chip">Python · FastAPI</li>
+        <li class="chip">Groq · Gemini</li>
+        <li class="chip">Upstash</li>
+        <li class="chip">Langfuse · MLflow</li>
+        <li class="chip">Google Sheets · Telegram</li>
+        <li class="chip">Vercel</li>
+      </ul>
+      <div class="footer-links">
+        <a href="https://github.com/zeyadabdelwahab17/shop-reply-bot" rel="noopener"><span class="ltr">GitHub</span></a>
+        <a href="/">الرئيسية</a>
+        <a href="/chat">المحادثة</a>
+      </div>
+    </div>
+  </footer>
+</div>
 </div>
 <script>
   const $ = (id) => document.getElementById(id);
   const pct = (v) => (v === null || v === undefined) ? "—" : `${v}%`;
   const day = (d) => d ? `${d.slice(6, 8)}/${d.slice(4, 6)}/${d.slice(0, 4)}` : "";
+  const ltr = (s) => `<bdi class="mono">${s}</bdi>`;
 
   fetch("/stats.json").then((r) => r.json()).then(({ eval: ev, live }) => {
     if (ev.main) {
       $("main-mean").textContent = pct(ev.main.mean);
-      $("main-sub").textContent = `متوسط ${ev.main.runs} مرات، أقل نتيجة ${ev.main.min}% — ${ev.main.questions} سؤال`;
+      $("main-sub").innerHTML = `متوسط ${ltr(ev.main.runs)} مرات، وأدنى نتيجة ${ltr(ev.main.min + "%")} — ${ltr(ev.main.questions)} سؤالًا`;
     }
     if (ev.holdout) {
       $("holdout").textContent = pct(ev.holdout.accuracy);
-      $("holdout-sub").textContent = `${ev.holdout.correct} من ${ev.holdout.graded} سؤال`;
+      $("holdout-sub").innerHTML = `${ltr(ev.holdout.correct)} من ${ltr(ev.holdout.graded)} سؤالًا`;
     }
     const m = ev.main || ev.holdout;
     if (m) {
-      $("eval-meta").innerHTML = `التاريخ: ${day(m.date)} · البرومبت: <span class="ltr">${ev.prompt_version}</span>` +
-        ` · الموديل: <span class="ltr">${m.model}</span>`;
+      $("eval-meta").innerHTML = `التاريخ: ${ltr(day(m.date))} · نسخة التعليمات: ${ltr(ev.prompt_version)}` +
+        ` · النموذج: ${ltr(m.model)}`;
     }
     $("requests").textContent = live.requests;
     $("fallback").textContent = pct(live.fallback_pct);
     $("handoff").textContent = pct(live.handoff_pct);
-    $("latency").textContent = live.avg_latency_ms === null ? "—" : `${(live.avg_latency_ms / 1000).toFixed(1)} ث`;
+    $("latency").textContent = live.avg_latency_ms === null ? "—" : `${(live.avg_latency_ms / 1000).toFixed(1)} s`;
     $("limits").textContent = live.limit_hits;
     const src = live.source === "langfuse"
-      ? "المصدر: Langfuse — كل الرسايل من أول ما البوت اشتغل أونلاين (مش بتتمسح مع الريستارت)."
-      : "المصدر: ذاكرة السيرفر — عدّاد مؤقت لنسخة واحدة من السيرفر بس، وبيتصفّر كتير.";
-    $("live-note").textContent = src + " مفيش نص رسايل أو أرقام تليفونات بتتسجل.";
-  }).catch(() => { $("live-note").textContent = "مقدرناش نحمّل الأرقام دلوقتي."; });
+      ? "المصدر: Langfuse — كل الرسائل منذ إطلاق البوت على الإنترنت (لا تُمسح عند إعادة التشغيل)."
+      : "المصدر: ذاكرة الخادم — عدّاد مؤقت لنسخة واحدة من الخادم فقط، ويُصفَّر كثيرًا.";
+    $("live-note").textContent = src + " لا تُسجَّل نصوص الرسائل ولا أرقام الهواتف.";
+  }).catch(() => { $("live-note").textContent = "تعذّر تحميل الأرقام الآن."; });
 </script>
 </body>
 </html>
