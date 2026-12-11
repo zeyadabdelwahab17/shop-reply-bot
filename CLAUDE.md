@@ -49,9 +49,10 @@ b. **Prompt v4** (`app/prompts/system_v4.txt`; v2 stays the default until v4 win
    - clear sold-out wording (e.g. "خلصان حاليًا"), never "نزل من المخزن";
    - check `in_stock` BEFORE saying anything is available.
    Then re-run the main set + a NEW holdout the user writes (the old holdout was seen while tuning v4).
-c. **Front-end redesign** with the skill `.claude/skills/midan13-modern-saas-ui/SKILL.md`:
+c. ~~**Front-end redesign** with the skill `.claude/skills/midan13-modern-saas-ui/SKILL.md`:
    "/" landing page with the real chat embedded, "/chat" full-screen chat, keep "/stats".
-   Every number shown must be a measured one (from evals or Langfuse).
+   Every number shown must be a measured one (from evals or Langfuse).~~ — **DONE 10 Dec 2026** (merged to main,
+   live; checked on a real iPhone).
 d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
 
 ## Rules
@@ -174,4 +175,5 @@ d. **Day 6:** README, demo video script, LinkedIn post, CV lines.
 - Daily job secrets: GOOGLE_SERVICE_ACCOUNT_B64, GOOGLE_SHEET_ID, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID,
   UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN.
 - `app/logsafe.py`: no secrets in logs (httpx quiet + redacting record factory). Summary fallback is a fixed line.
-- Tests: 174 passing. Merged to main (`300dd7a`); Vercel + GitHub secrets set by the user.
+- Tests: 175 passing now (174 at the end of Day 5; +1 in step c). Merged to main (`300dd7a`); Vercel + GitHub
+  secrets set by the user.

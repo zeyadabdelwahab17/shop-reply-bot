@@ -550,15 +550,18 @@ approved, mobile issues listed below), then asked for the fixes and a copy pass 
 | Before the mobile fix | 98 / 99 / 99 | 1.7 s | 100 / 0 / 0 ms | 0 |
 | After | 99 / 99 / 99 | 1.7 s | 0 / 0 / 0 ms | 0 |
 
-Lighthouse measures loading, not scroll smoothness, so it does not show the lag fix; that needs a check on a
-real iPhone (not confirmed at the time of writing). The preview is behind Vercel login, so Lighthouse ran
-against the local server.
+Lighthouse measures loading, not scroll smoothness, so it does not show the lag fix; that was checked on a
+real iPhone (see the live check). The preview is behind Vercel login, so Lighthouse ran against the local server.
 
 ### Live check (10 Dec 2026, production, main `a7cce6e`)
 - Vercel deployed main (`fra1`). `/`, `/chat`, `/stats`, `/stats.json`, `/static/site.css`, `/health`: HTTP 200.
 - New copy served ("محل تجريبي" present, "وهمي" absent); no horizontal overflow at 1440 / 390 px on all 3 pages;
   `/stats` showed Langfuse live counters.
 - Embedded chat (local, real model): "الهودي بكام؟" → both hoodies with their file prices (1250 / 1400 EGP).
+- Checked the live site on a real iPhone: scrolling is smooth, no dark gap. (Check done by the user.)
+- Headline changed after the copy pass (user's wording): "عميلك بيسأل الساعة ٢ بالليل؟ البوت يرد عليه، ولو محتاج حد
+  من فريقك، يبلّغك فورًا."
 
 ### Numbers
 - Tests: 174 → **175** passing (new: `/chat` page test; extra asserts for the iframe, embed debug, meta tag).
+  Current count: **175**.
