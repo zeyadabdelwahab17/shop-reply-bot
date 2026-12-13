@@ -1,6 +1,6 @@
 # Build log
 
-Engineering journal for the Egyptian-Arabic shop reply bot. Source material for the README, the LinkedIn post and the CV.
+Engineering log for this project.
 Facts and numbers only; each entry is written on the day the work happened.
 
 ---
@@ -24,9 +24,6 @@ Facts and numbers only; each entry is written on the day the work happened.
 
 ### Numbers
 - 12 products, 30 eval questions (20 / 4 / 6 split), 3 data tests passing.
-
-### LinkedIn angle
-Before writing any AI code, I wrote 30 real-style customer questions with expected answers, so the bot is measured from the first day.
 
 ---
 
@@ -68,9 +65,6 @@ Before writing any AI code, I wrote 30 real-style customer questions with expect
 - Request log (19 requests over runs 2–3 and manual testing): 7 main-model errors (6 × 429, 1 × timeout), 2 recovered by retry, 5 complete failures → handoff message, 0 crashes.
 - Tests: 18 passing (4 data, 14 API with Gemini mocked, no real API calls).
 - No formal accuracy number yet; that is Day 3.
-
-### LinkedIn angle
-On a free LLM tier, the hard part wasn't the prompt: it was 503s, 404s on a listed model, timeouts that don't time out, and a 20-requests-per-day limit. Every failure ends in a polite handoff, never a crash.
 
 ---
 
@@ -120,9 +114,6 @@ On a free LLM tier, the hard part wasn't the prompt: it was 503s, 404s on a list
 - 2 of the 3 Groq models: 5/5 valid JSON, 3/5 correct on 5 questions (small sample; Day 3 runs all 30).
 - Tests: 28 passing (4 data, 24 API), all model calls mocked.
 
-### LinkedIn angle
-On free LLM tiers the bottleneck was tokens per minute, not requests per day: with the whole shop catalog in the prompt, a free Groq model handles only 2–3 messages a minute, so the bot falls through a chain of three free models instead of failing.
-
 ---
 
 ## Day 2 (continued) — primary model and token budget (24 Nov 2026)
@@ -147,9 +138,6 @@ On free LLM tiers the bottleneck was tokens per minute, not requests per day: wi
 - **q27 suggested an out-of-stock item:** for sneakers it suggested the denim jacket (out of stock, though it said so). Make "suggest only items with in_stock: true" stricter.
 - Also from the comparison: gpt-oss-120b recommended XL for 178 cm / 80 kg (guide says L). Size advice should check height and weight against the table explicitly.
 - Try a shorter rules text to cut tokens per request.
-
-### LinkedIn angle
-I cut the prompt by 9% by removing data the model never uses; on a tokens-per-minute free tier that is directly more customers per minute.
 
 ---
 
@@ -186,9 +174,6 @@ v3 failures:
 - **One run per prompt.** At temperature 0.2, replies vary between runs; a 1-question difference (3.2 points) on 31 questions is within noise. The q08 regression is a clear failure mode, not noise.
 - 100% on 31 questions I wrote myself is not 100% in production. The eval set is small and the bot was tuned on it.
 - Pacing worked: no 429s. Each run took ~7 min (Groq waits of 39–52 s when fewer than 3000 tokens were left).
-
-### LinkedIn angle
-My "improved" prompt scored lower: asking the bot to say a clear "yes, it's available" made it say yes to a sold-out item. Without a fixed eval set I would have shipped it.
 
 ### Grader audit (26 Nov 2026, same saved replies, no new API calls)
 Every failed question was checked by hand: real bot error or grader error?
@@ -481,8 +466,7 @@ checked. Production on 26–27 Nov: 32 requests (none after), 31 answered, 1 per
 - **Preview env timing:** Vercel applies changed env variables only to NEW deployments, and previews use the
   Preview-scoped variables. Fixing a value means: set it for Preview + Production, then redeploy.
 - **Sheet ID 404 on the preview:** `GOOGLE_SHEET_ID` was pasted wrong in Vercel (sheet write → HTTP 404, ticket
-  `T-261209-2B2F26` went to the unsent queue). Exact values were written to `D:\secrets\vercel-values.txt` with
-  their lengths (key 3188 chars, sheet id 44) for checking; after the fix the queued ticket reached the sheet by
+  `T-261209-2B2F26` went to the unsent queue). After the value was fixed, the queued ticket reached the sheet by
   itself on a later request, once, as designed.
 - **Bot token in Vercel logs (security):** httpx logs every request URL at INFO, and Telegram's API has the token
   in the URL (`/bot<token>/sendMessage`). Fix: `app/logsafe.py`, installed on `import app`: httpx/httpcore/
